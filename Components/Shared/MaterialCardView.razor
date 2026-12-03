@@ -1,0 +1,23 @@
+<article class="card material">
+    <div class="meta">
+        <a class="chip" href="/@Item.Kind?category=@Item.CategorySlug">@Item.CategoryName</a>
+        @if (!Item.IsPublished)
+        {
+            <span class="chip draft">Черновик</span>
+        }
+        <span>@Item.Date.RuDate()</span>
+        @if (!string.IsNullOrEmpty(Item.Location))
+        {
+            <span>· @Item.Location</span>
+        }
+    </div>
+    <h3><a href="/@Item.Kind/@Item.Slug">@Item.Title</a></h3>
+    <p>@Item.Summary</p>
+    <div class="meta">Автор: <a href="/authors/@Item.AuthorId">@Item.AuthorName</a></div>
+    @ChildContent
+</article>
+
+@code {
+    [Parameter, EditorRequired] public MaterialCard Item { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,96 @@
+@page "/events/new"
+@page "/events/{Slug}/edit"
+@attribute [Authorize]
+@inject EventService Events
+@inject CategoryService CategoryService
+@inject NavigationManager Nav
+
+<PageTitle>@(Slug is null ? "Новое мероприятие" : "Редактирование мероприятия") — LetovoWiki</PageTitle>
+
+@if (!loaded)
+{
+    <p class="muted">Загрузка…</p>
+}
+else if (forbidden)
+{
+    <h1>Нет доступа</h1>
+    <p class="alert error">Мероприятие не найдено или вы не можете его редактировать.</p>
+}
+else
+{
+    <h1>@(Slug is null ? "Новое мероприятие" : "Редактирование мероприятия")</h1>
+    <EditForm Model="input" OnValidSubmit="SaveAsync" class="form">
+        <DataAnnotationsValidator />
+        <div class="field">
+            <label>Название</label>
+            <InputText @bind-Value="input.Title" />
+            <ValidationMessage For="() => input.Title" />
+        </div>
+        <div class="field">
+            <label>Дата проведения</label>
+            <InputDate @bind-Value="input.EventDate" />
+        </div>
+        <div class="field">
+            <label>Место</label>
+            <InputText @bind-Value="input.Location" />
+            <ValidationMessage For="() => input.Location" />
+        </div>
+        <div class="field">
+            <label>Категория</label>
+            <InputSelect @bind-Value="input.CategoryId">
+                <option value="0">— выберите —</option>
+                @foreach (var c in categories) { <option value="@c.Id">@c.Name</option> }
+            </InputSelect>
+            <ValidationMessage For="() => input.CategoryId" />
+        </div>
+        <div class="field">
+            <label>Описание</label>
+            <InputTextArea @bind-Value="input.Description" />
+            <ValidationMessage For="() => input.Description" />
+        </div>
+        <label class="check"><InputCheckbox @bind-Value="input.IsPublished" /> Опубликовать (иначе — черновик)</label>
+        @if (error is not null) { <p class="alert error">@error</p> }
+        <div class="actions">
+            <button class="btn primary" type="submit" disabled="@saving">Сохранить</button>
+            <a class="btn" href="@(Slug is null ? "/events" : $"/events/{Slug}")">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private EventInput input = new();
+    private List<CategoryItem> categories = [];
+    private bool loaded, forbidden, saving;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.ListAsync();
+        if (Slug is not null)
+        {
+            var user = (await AuthState).User;
+            var item = await Events.GetBySlugAsync(Slug, user);
+            if (item is null || !await Events.CanEditAsync(user, item)) forbidden = true;
+            else input = EventInput.From(item);
+        }
+        loaded = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var slug = await Events.SaveAsync(input, (await AuthState).User);
+            Nav.NavigateTo($"/events/{slug}");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KeyNotFoundException)
+        {
+            error = ex.Message;
+        }
+        finally { saving = false; }
+    }
+}

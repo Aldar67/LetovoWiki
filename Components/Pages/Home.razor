@@ -1,7 +1,44 @@
 ﻿@page "/"
+@inject ArticleService Articles
+@inject EventService Events
+@inject CategoryService CategoryService
 
-<PageTitle>Home</PageTitle>
+<PageTitle>LetovoWiki</PageTitle>
 
-<h1>Hello, world!</h1>
+<section class="hero">
+    <h1>Знания школы Летово — в одном месте</h1>
+    <p>Статьи, советы и отчёты о школьных мероприятиях. Пишут ученики и учителя.</p>
+    <form class="searchbox" method="get" action="/search">
+        <input name="q" placeholder="Поиск по статьям и мероприятиям…" maxlength="100" />
+        <button class="btn primary" type="submit">Найти</button>
+    </form>
+    <div class="chips">
+        @foreach (var c in categories)
+        {
+            <a class="chip" href="/articles?category=@c.Slug">@c.Name</a>
+        }
+    </div>
+</section>
 
-Welcome to your new app.
+<div class="section-head"><h2>Свежие статьи</h2><a href="/articles">Все статьи →</a></div>
+<div class="grid">
+    @foreach (var a in articles) { <MaterialCardView Item="a" /> }
+</div>
+
+<div class="section-head"><h2>Недавние мероприятия</h2><a href="/events">Все мероприятия →</a></div>
+<div class="grid">
+    @foreach (var e in events) { <MaterialCardView Item="e" /> }
+</div>
+
+@code {
+    private List<MaterialCard> articles = [];
+    private List<MaterialCard> events = [];
+    private List<CategoryItem> categories = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.ListAsync();
+        articles = await Articles.ListAsync(take: 3);
+        events = await Events.ListAsync(take: 3);
+    }
+}

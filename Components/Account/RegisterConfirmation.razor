@@ -1,0 +1,30 @@
+@page "/account/register-confirmation"
+@inject IEmailSender<ApplicationUser> EmailSender
+@inject IWebHostEnvironment Env
+
+<PageTitle>Проверьте почту — LetovoWiki</PageTitle>
+
+<div class="card auth-card">
+    <h1>Проверьте почту</h1>
+    <p>Мы отправили письмо со ссылкой подтверждения на <strong>@Email</strong>. Без подтверждения войти нельзя.</p>
+
+    @if (devLink is not null)
+    {
+        <p class="alert">
+            <strong>Режим разработки:</strong> письма не отправляются. Перейдите по ссылке:<br />
+            <a href="@devLink">Подтвердить email</a>
+        </p>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery] private string? Email { get; set; }
+
+    private string? devLink;
+
+    protected override void OnInitialized()
+    {
+        if (Env.IsDevelopment() && Email is not null && EmailSender is DevEmailSender dev && dev.TryGetLink(Email, out var link))
+            devLink = link;
+    }
+}

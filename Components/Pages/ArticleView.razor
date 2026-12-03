@@ -1,0 +1,69 @@
+@page "/articles/{Slug}"
+@inject ArticleService Articles
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (!loaded)
+{
+    <p class="muted">Загрузка…</p>
+}
+else if (article is null)
+{
+    <PageTitle>Не найдено</PageTitle>
+    <h1>Статья не найдена</h1>
+    <a class="btn" href="/articles">К списку статей</a>
+}
+else
+{
+    <PageTitle>@article.Title — LetovoWiki</PageTitle>
+    <div class="article-head">
+        <div class="meta">
+            <a class="chip" href="/articles?category=@article.Category.Slug">@article.Category.Name</a>
+            @if (!article.IsPublished) { <span class="chip draft">Черновик</span> }
+            <span>@article.CreatedAt.RuDate()</span>
+            @if (article.UpdatedAt is not null) { <span>· обновлено @article.UpdatedAt.Value.RuDate()</span> }
+        </div>
+        <h1>@article.Title</h1>
+        <div class="meta">Автор: <a href="/authors/@article.AuthorId">@article.Author.DisplayName</a></div>
+    </div>
+
+    <p class="muted">@article.Summary</p>
+    <div class="article-body">@article.Content</div>
+
+    @if (error is not null) { <p class="alert error">@error</p> }
+    @if (canEdit)
+    {
+        <div class="actions" style="margin-top:2rem">
+            <a class="btn" href="/articles/@article.Slug/edit">Редактировать</a>
+            <button class="btn danger" @onclick="DeleteAsync">Удалить</button>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private Article? article;
+    private bool loaded, canEdit;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        article = await Articles.GetBySlugAsync(Slug, user);
+        canEdit = article is not null && await Articles.CanEditAsync(user, article);
+        loaded = true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (article is null || !await JS.InvokeAsync<bool>("confirm", "Удалить статью безвозвратно?")) return;
+        try
+        {
+            await Articles.DeleteAsync(article.Id, (await AuthState).User);
+            Nav.NavigateTo("/articles");
+        }
+        catch (UnauthorizedAccessException ex) { error = ex.Message; }
+    }
+}

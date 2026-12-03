@@ -1,0 +1,39 @@
+@page "/account/confirm-email"
+@using System.Text
+@using Microsoft.AspNetCore.WebUtilities
+@inject UserManager<ApplicationUser> UserManager
+
+<PageTitle>Подтверждение email — LetovoWiki</PageTitle>
+
+<div class="card auth-card">
+    <h1>Подтверждение email</h1>
+    @if (success)
+    {
+        <p class="alert ok">Email подтверждён. Теперь можно войти.</p>
+        <a class="btn primary" href="/account/login">Войти</a>
+    }
+    else
+    {
+        <p class="alert error">Ссылка недействительна или устарела. Зарегистрируйтесь заново или обратитесь к администратору.</p>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery] private string? UserId { get; set; }
+    [SupplyParameterFromQuery] private string? Code { get; set; }
+
+    private bool success;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (UserId is null || Code is null) return;
+        var user = await UserManager.FindByIdAsync(UserId);
+        if (user is null) return;
+        try
+        {
+            var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
+            success = (await UserManager.ConfirmEmailAsync(user, token)).Succeeded;
+        }
+        catch (FormatException) { /* некорректный токен — оставляем success = false */ }
+    }
+}

@@ -1,0 +1,22 @@
+@page "/events"
+@inject EventService Events
+@inject CategoryService CategoryService
+
+<PageTitle>Мероприятия — LetovoWiki</PageTitle>
+
+<MaterialBrowser Title="Мероприятия" Kind="events" NewLabel="Добавить мероприятие"
+                 Items="items" Categories="categories" Query="Q" CategorySlug="CategorySlug" />
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] private string? CategorySlug { get; set; }
+
+    private List<MaterialCard>? items;
+    private List<CategoryItem> categories = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        categories = await CategoryService.ListAsync();
+        items = await Events.ListAsync(Q, CategorySlug);
+    }
+}

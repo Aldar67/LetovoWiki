@@ -1,0 +1,22 @@
+@page "/articles"
+@inject ArticleService Articles
+@inject CategoryService CategoryService
+
+<PageTitle>Статьи — LetovoWiki</PageTitle>
+
+<MaterialBrowser Title="Статьи" Kind="articles" NewLabel="Написать статью"
+                 Items="items" Categories="categories" Query="Q" CategorySlug="CategorySlug" />
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] private string? CategorySlug { get; set; }
+
+    private List<MaterialCard>? items;
+    private List<CategoryItem> categories = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        categories = await CategoryService.ListAsync();
+        items = await Articles.ListAsync(Q, CategorySlug);
+    }
+}

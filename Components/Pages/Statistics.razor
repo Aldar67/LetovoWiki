@@ -1,0 +1,114 @@
+@page "/statistics"
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+
+<PageTitle>Статистика — LetovoWiki</PageTitle>
+<h1>Статистика</h1>
+<p class="muted">Три запроса к PostgreSQL, написанные на LINQ. Те же запросы на чистом SQL — в <code>db/queries.sql</code>.</p>
+
+@if (error is not null)
+{
+    <p class="alert error">@error</p>
+}
+else if (!loaded)
+{
+    <p class="muted">Загрузка…</p>
+}
+else
+{
+    <div class="stats">
+        <div class="card">
+            <h2>Статьи по категориям</h2>
+            <table class="data">
+                <tr><th>Категория</th><th class="num">Статей</th></tr>
+                @foreach (var r in byCategory)
+                {
+                    <tr><td>@r.Category</td><td class="num">@r.Count</td></tr>
+                }
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Прошедшие мероприятия по месяцам</h2>
+            @if (byMonth.Count == 0) { <p class="muted">Нет данных.</p> }
+            <table class="data">
+                <tr><th>Месяц</th><th class="num">Мероприятий</th></tr>
+                @foreach (var r in byMonth)
+                {
+                    <tr><td>@(new DateOnly(r.Year, r.Month, 1).ToString("MMMM yyyy", ru))</td><td class="num">@r.Count</td></tr>
+                }
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Топ-5 авторов</h2>
+            <p class="muted small">По числу опубликованных статей и мероприятий.</p>
+            <table class="data">
+                <tr><th>Автор</th><th class="num">Материалов</th></tr>
+                @foreach (var r in topAuthors)
+                {
+                    <tr><td><a href="/authors/@r.AuthorId">@r.Name</a></td><td class="num">@r.Total</td></tr>
+                }
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private record CategoryStat(string Category, int Count);
+    private record MonthStat(int Year, int Month, int Count);
+    private record AuthorStat(string AuthorId, string Name, int Total);
+
+    private static readonly System.Globalization.CultureInfo ru = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+
+    private List<CategoryStat> byCategory = [];
+    private List<MonthStat> byMonth = [];
+    private List<AuthorStat> topAuthors = [];
+    private bool loaded;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+
+            // 1. Статьи по категориям. Категории без статей тоже попадают в результат (счёт = 0).
+            //    Всё считается в PostgreSQL: в память приходит одна строка на категорию.
+            byCategory = await db.Categories
+                .OrderByDescending(c => c.Articles.Count(a => a.IsPublished)).ThenBy(c => c.Name)
+                .Select(c => new CategoryStat(c.Name, c.Articles.Count(a => a.IsPublished)))
+                .ToListAsync();
+
+            // 2. Прошедшие мероприятия по месяцам: GROUP BY год/месяц на стороне БД.
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            byMonth = await db.Events
+                .Where(e => e.IsPublished && e.EventDate < today)
+                .GroupBy(e => new { e.EventDate.Year, e.EventDate.Month })
+                .OrderBy(g => g.Key.Year).ThenBy(g => g.Key.Month)
+                .Select(g => new MonthStat(g.Key.Year, g.Key.Month, g.Count()))
+                .ToListAsync();
+
+            // 3. Топ-5 авторов: для каждого пользователя считаем статьи + мероприятия (два коррелированных подзапроса),
+            //    сортируем и берём пятёрку. (Вариант «Concat + GroupBy + Join» EF Core 10 в SQL не переводит.)
+            topAuthors = await db.Users
+                .Select(u => new
+                {
+                    u.Id,
+                    u.DisplayName,
+                    Total = u.Articles.Count(a => a.IsPublished) + u.Events.Count(e => e.IsPublished)
+                })
+                .Where(x => x.Total > 0)
+                .OrderByDescending(x => x.Total).ThenBy(x => x.DisplayName)
+                .Take(5)
+                .Select(x => new AuthorStat(x.Id, x.DisplayName, x.Total))
+                .ToListAsync();
+        }
+        catch (Exception ex) when (ex is Npgsql.NpgsqlException or InvalidOperationException)
+        {
+            error = "Не удалось получить статистику. Проверьте подключение к базе данных.";
+            Console.Error.WriteLine(ex);
+        }
+        loaded = true;
+    }
+}

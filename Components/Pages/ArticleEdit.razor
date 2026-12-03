@@ -1,0 +1,92 @@
+@page "/articles/new"
+@page "/articles/{Slug}/edit"
+@attribute [Authorize]
+@inject ArticleService Articles
+@inject CategoryService CategoryService
+@inject NavigationManager Nav
+
+<PageTitle>@(Slug is null ? "Новая статья" : "Редактирование статьи") — LetovoWiki</PageTitle>
+
+@if (!loaded)
+{
+    <p class="muted">Загрузка…</p>
+}
+else if (forbidden)
+{
+    <h1>Нет доступа</h1>
+    <p class="alert error">Статья не найдена или вы не можете её редактировать.</p>
+}
+else
+{
+    <h1>@(Slug is null ? "Новая статья" : "Редактирование статьи")</h1>
+    <EditForm Model="input" OnValidSubmit="SaveAsync" class="form">
+        <DataAnnotationsValidator />
+        <div class="field">
+            <label>Заголовок</label>
+            <InputText @bind-Value="input.Title" />
+            <ValidationMessage For="() => input.Title" />
+        </div>
+        <div class="field">
+            <label>Краткое описание</label>
+            <InputText @bind-Value="input.Summary" />
+            <ValidationMessage For="() => input.Summary" />
+        </div>
+        <div class="field">
+            <label>Категория</label>
+            <InputSelect @bind-Value="input.CategoryId">
+                <option value="0">— выберите —</option>
+                @foreach (var c in categories) { <option value="@c.Id">@c.Name</option> }
+            </InputSelect>
+            <ValidationMessage For="() => input.CategoryId" />
+        </div>
+        <div class="field">
+            <label>Текст</label>
+            <InputTextArea @bind-Value="input.Content" />
+            <ValidationMessage For="() => input.Content" />
+        </div>
+        <label class="check"><InputCheckbox @bind-Value="input.IsPublished" /> Опубликовать (иначе — черновик)</label>
+        @if (error is not null) { <p class="alert error">@error</p> }
+        <div class="actions">
+            <button class="btn primary" type="submit" disabled="@saving">Сохранить</button>
+            <a class="btn" href="@(Slug is null ? "/articles" : $"/articles/{Slug}")">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private ArticleInput input = new();
+    private List<CategoryItem> categories = [];
+    private bool loaded, forbidden, saving;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = await CategoryService.ListAsync();
+        if (Slug is not null)
+        {
+            var user = (await AuthState).User;
+            var article = await Articles.GetBySlugAsync(Slug, user);
+            if (article is null || !await Articles.CanEditAsync(user, article)) forbidden = true;
+            else input = ArticleInput.From(article);
+        }
+        loaded = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var slug = await Articles.SaveAsync(input, (await AuthState).User);
+            Nav.NavigateTo($"/articles/{slug}");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KeyNotFoundException)
+        {
+            error = ex.Message;
+        }
+        finally { saving = false; }
+    }
+}

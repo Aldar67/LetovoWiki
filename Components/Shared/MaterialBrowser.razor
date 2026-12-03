@@ -1,0 +1,51 @@
+<div class="section-head" style="margin-top:0">
+    <h1>@Title</h1>
+    <AuthorizeView>
+        <a class="btn primary" href="/@Kind/new">@NewLabel</a>
+    </AuthorizeView>
+</div>
+
+<form class="searchbox" method="get" action="/@Kind">
+    <input name="q" value="@Query" placeholder="Поиск…" maxlength="100" />
+    @if (!string.IsNullOrEmpty(CategorySlug))
+    {
+        <input type="hidden" name="category" value="@CategorySlug" />
+    }
+    <button class="btn" type="submit">Найти</button>
+</form>
+
+<div class="chips">
+    <a class="chip @(string.IsNullOrEmpty(CategorySlug) ? "on" : "")" href="/@Kind">Все</a>
+    @foreach (var c in Categories)
+    {
+        <a class="chip @(c.Slug == CategorySlug ? "on" : "")" href="/@Kind?category=@c.Slug">@c.Name</a>
+    }
+</div>
+
+@if (Items is null)
+{
+    <p class="muted">Загрузка…</p>
+}
+else if (Items.Count == 0)
+{
+    <p class="muted">Ничего не найдено.</p>
+}
+else
+{
+    <div class="grid">
+        @foreach (var item in Items)
+        {
+            <MaterialCardView Item="item" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+    [Parameter, EditorRequired] public string NewLabel { get; set; } = "";
+    [Parameter] public List<MaterialCard>? Items { get; set; }
+    [Parameter] public List<CategoryItem> Categories { get; set; } = [];
+    [Parameter] public string? Query { get; set; }
+    [Parameter] public string? CategorySlug { get; set; }
+}

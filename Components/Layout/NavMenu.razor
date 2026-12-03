@@ -1,30 +1,28 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">LetovoWiki</a>
+﻿<header class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" href="/">Letovo<span>Wiki</span></a>
+
+        <nav class="nav">
+            <NavLink href="/articles">Статьи</NavLink>
+            <NavLink href="/events">Мероприятия</NavLink>
+            <NavLink href="/categories">Категории</NavLink>
+            <NavLink href="/statistics">Статистика</NavLink>
+        </nav>
+
+        <div class="user-box">
+            <AuthorizeView>
+                <Authorized>
+                    <NavLink href="/dashboard">@context.User.Identity?.Name</NavLink>
+                    <form action="/account/logout" method="post">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn small">Выйти</button>
+                    </form>
+                </Authorized>
+                <NotAuthorized>
+                    <a class="btn small" href="/account/login">Войти</a>
+                    <a class="btn small primary" href="/account/register">Регистрация</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
     </div>
-</div>
-
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
-
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
-    </nav>
-</div>
-
+</header>

@@ -1,0 +1,92 @@
+@page "/account/register"
+@using System.ComponentModel.DataAnnotations
+@using System.Text
+@using Microsoft.AspNetCore.WebUtilities
+@inject UserManager<ApplicationUser> UserManager
+@inject IEmailSender<ApplicationUser> EmailSender
+@inject RegistrationPolicy Policy
+@inject NavigationManager Nav
+@inject ILogger<Register> Logger
+
+<PageTitle>Регистрация — LetovoWiki</PageTitle>
+
+<div class="card auth-card">
+    <h1>Регистрация</h1>
+    <p class="muted small">Разрешены адреса: @string.Join(", ", Policy.Domains.Select(d => "@" + d)).</p>
+    <EditForm Model="Input" method="post" OnValidSubmit="RegisterAsync" FormName="register" class="form">
+        <DataAnnotationsValidator />
+        @if (errors.Count > 0) { <div class="alert error">@foreach (var e in errors) { <div>@e</div> }</div> }
+        <div class="field">
+            <label>Имя и фамилия</label>
+            <InputText @bind-Value="Input.DisplayName" autocomplete="name" />
+            <ValidationMessage For="() => Input.DisplayName" />
+        </div>
+        <div class="field">
+            <label>Email</label>
+            <InputText @bind-Value="Input.Email" type="email" autocomplete="username" />
+            <ValidationMessage For="() => Input.Email" />
+        </div>
+        <div class="field">
+            <label>Пароль (не менее 8 символов, с цифрой и заглавной буквой)</label>
+            <InputText @bind-Value="Input.Password" type="password" autocomplete="new-password" />
+            <ValidationMessage For="() => Input.Password" />
+        </div>
+        <div class="field">
+            <label>Повторите пароль</label>
+            <InputText @bind-Value="Input.ConfirmPassword" type="password" autocomplete="new-password" />
+            <ValidationMessage For="() => Input.ConfirmPassword" />
+        </div>
+        <button class="btn primary" type="submit">Создать аккаунт</button>
+        <p class="muted small">Уже есть аккаунт? <a href="/account/login">Войти</a></p>
+    </EditForm>
+</div>
+
+@code {
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Введите имя"), StringLength(100, MinimumLength = 2, ErrorMessage = "От 2 до 100 символов")]
+        public string DisplayName { get; set; } = "";
+        [Required(ErrorMessage = "Введите email"), EmailAddress(ErrorMessage = "Некорректный email")]
+        public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Введите пароль"), StringLength(100, MinimumLength = 8, ErrorMessage = "Не менее 8 символов")]
+        public string Password { get; set; } = "";
+        [Compare(nameof(Password), ErrorMessage = "Пароли не совпадают")]
+        public string ConfirmPassword { get; set; } = "";
+    }
+
+    [SupplyParameterFromForm] private InputModel Input { get; set; } = default!;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private readonly List<string> errors = [];
+
+    private async Task RegisterAsync()
+    {
+        errors.Clear();
+        var email = Input.Email.Trim();
+
+        // 1-я линия защиты: домен. 2-я — подтверждение владения ящиком по ссылке из письма.
+        if (!Policy.TryGetRole(email, out var role))
+        {
+            errors.Add("Регистрация доступна только для школьных адресов: " + string.Join(", ", Policy.Domains.Select(d => "@" + d)));
+            return;
+        }
+
+        var user = new ApplicationUser { UserName = email, Email = email, DisplayName = Input.DisplayName.Trim() };
+        var result = await UserManager.CreateAsync(user, Input.Password);
+        if (!result.Succeeded)
+        {
+            errors.AddRange(result.Errors.Select(e => e.Description));
+            return;
+        }
+        await UserManager.AddToRoleAsync(user, role);
+        Logger.LogInformation("Создан пользователь {UserId} с ролью {Role}", user.Id, role);
+
+        var token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(await UserManager.GenerateEmailConfirmationTokenAsync(user)));
+        var link = Nav.GetUriWithQueryParameters(Nav.ToAbsoluteUri("account/confirm-email").AbsoluteUri,
+            new Dictionary<string, object?> { ["userId"] = user.Id, ["code"] = token });
+        await EmailSender.SendConfirmationLinkAsync(user, email, System.Text.Encodings.Web.HtmlEncoder.Default.Encode(link));
+
+        Nav.NavigateTo($"/account/register-confirmation?email={Uri.EscapeDataString(email)}");
+    }
+}

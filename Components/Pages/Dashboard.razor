@@ -1,0 +1,119 @@
+@page "/dashboard"
+@attribute [Authorize]
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Claims
+@inject ArticleService Articles
+@inject EventService Events
+@inject ProfileService Profiles
+@inject IJSRuntime JS
+
+<PageTitle>Личный кабинет — LetovoWiki</PageTitle>
+<h1>Личный кабинет</h1>
+
+@if (profile is not null)
+{
+    <div class="card" style="margin-bottom:1.5rem">
+        <h2>Профиль</h2>
+        <EditForm Model="form" OnValidSubmit="SaveProfileAsync" class="form">
+            <DataAnnotationsValidator />
+            <div class="field">
+                <label>Отображаемое имя</label>
+                <InputText @bind-Value="form.DisplayName" />
+                <ValidationMessage For="() => form.DisplayName" />
+            </div>
+            <div class="field">
+                <label>О себе</label>
+                <InputTextArea @bind-Value="form.Bio" style="min-height:90px" />
+                <ValidationMessage For="() => form.Bio" />
+            </div>
+            <div class="actions">
+                <button class="btn primary" type="submit">Сохранить</button>
+                <a class="btn" href="/authors/@profile.Id">Публичный профиль</a>
+            </div>
+            @if (message is not null) { <p class="alert ok">@message</p> }
+        </EditForm>
+    </div>
+}
+
+<div class="section-head"><h2>Мои статьи</h2><a class="btn small primary" href="/articles/new">Новая статья</a></div>
+<div class="grid">
+    @foreach (var a in articles)
+    {
+        <MaterialCardView Item="a">
+            <div class="actions">
+                <a class="btn small" href="/articles/@a.Slug/edit">Редактировать</a>
+                <button class="btn small danger" @onclick="() => DeleteAsync(a)">Удалить</button>
+            </div>
+        </MaterialCardView>
+    }
+</div>
+@if (articles.Count == 0) { <p class="muted">Пока нет статей.</p> }
+
+<div class="section-head"><h2>Мои мероприятия</h2><a class="btn small primary" href="/events/new">Новое мероприятие</a></div>
+<div class="grid">
+    @foreach (var e in events)
+    {
+        <MaterialCardView Item="e">
+            <div class="actions">
+                <a class="btn small" href="/events/@e.Slug/edit">Редактировать</a>
+                <button class="btn small danger" @onclick="() => DeleteAsync(e)">Удалить</button>
+            </div>
+        </MaterialCardView>
+    }
+</div>
+@if (events.Count == 0) { <p class="muted">Пока нет мероприятий.</p> }
+
+@code {
+    private class ProfileForm
+    {
+        [Required(ErrorMessage = "Введите имя"), StringLength(100, MinimumLength = 2, ErrorMessage = "От 2 до 100 символов")]
+        public string DisplayName { get; set; } = "";
+        [StringLength(1000, ErrorMessage = "Не более 1000 символов")]
+        public string? Bio { get; set; }
+    }
+
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private AuthorProfile? profile;
+    private readonly ProfileForm form = new();
+    private List<MaterialCard> articles = [], events = [];
+    private string? message, userId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        userId = (await AuthState).User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        profile = await Profiles.GetAsync(userId);
+        form.DisplayName = profile?.DisplayName ?? "";
+        form.Bio = profile?.Bio;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        articles = await Articles.ListByAuthorAsync(userId!, includeDrafts: true);
+        events = await Events.ListByAuthorAsync(userId!, includeDrafts: true);
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        await Profiles.UpdateAsync(userId!, form.DisplayName, form.Bio);
+        message = "Профиль сохранён.";
+    }
+
+    private async Task DeleteAsync(MaterialCard card)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Удалить «{card.Title}» безвозвратно?")) return;
+        var user = (await AuthState).User;
+        if (card.Kind == "articles")
+        {
+            var a = await Articles.GetBySlugAsync(card.Slug, user);
+            if (a is not null) await Articles.DeleteAsync(a.Id, user);
+        }
+        else
+        {
+            var e = await Events.GetBySlugAsync(card.Slug, user);
+            if (e is not null) await Events.DeleteAsync(e.Id, user);
+        }
+        await ReloadAsync();
+    }
+}

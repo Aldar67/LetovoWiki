@@ -1,0 +1,68 @@
+@page "/events/{Slug}"
+@inject EventService Events
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (!loaded)
+{
+    <p class="muted">Загрузка…</p>
+}
+else if (item is null)
+{
+    <PageTitle>Не найдено</PageTitle>
+    <h1>Мероприятие не найдено</h1>
+    <a class="btn" href="/events">К списку мероприятий</a>
+}
+else
+{
+    <PageTitle>@item.Title — LetovoWiki</PageTitle>
+    <div class="article-head">
+        <div class="meta">
+            <a class="chip" href="/events?category=@item.Category.Slug">@item.Category.Name</a>
+            @if (!item.IsPublished) { <span class="chip draft">Черновик</span> }
+            <span>@item.EventDate.RuDate()</span>
+            @if (!string.IsNullOrEmpty(item.Location)) { <span>· @item.Location</span> }
+        </div>
+        <h1>@item.Title</h1>
+        <div class="meta">Автор записи: <a href="/authors/@item.AuthorId">@item.Author.DisplayName</a></div>
+    </div>
+
+    <div class="article-body">@item.Description</div>
+
+    @if (error is not null) { <p class="alert error">@error</p> }
+    @if (canEdit)
+    {
+        <div class="actions" style="margin-top:2rem">
+            <a class="btn" href="/events/@item.Slug/edit">Редактировать</a>
+            <button class="btn danger" @onclick="DeleteAsync">Удалить</button>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private SchoolEvent? item;
+    private bool loaded, canEdit;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await AuthState).User;
+        item = await Events.GetBySlugAsync(Slug, user);
+        canEdit = item is not null && await Events.CanEditAsync(user, item);
+        loaded = true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (item is null || !await JS.InvokeAsync<bool>("confirm", "Удалить мероприятие безвозвратно?")) return;
+        try
+        {
+            await Events.DeleteAsync(item.Id, (await AuthState).User);
+            Nav.NavigateTo("/events");
+        }
+        catch (UnauthorizedAccessException ex) { error = ex.Message; }
+    }
+}

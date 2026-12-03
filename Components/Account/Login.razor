@@ -1,0 +1,59 @@
+@page "/account/login"
+@using System.ComponentModel.DataAnnotations
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager Nav
+
+<PageTitle>Вход — LetovoWiki</PageTitle>
+
+<div class="card auth-card">
+    <h1>Вход</h1>
+    <EditForm Model="Input" method="post" OnValidSubmit="LoginAsync" FormName="login" class="form">
+        <DataAnnotationsValidator />
+        @if (error is not null) { <p class="alert error">@error</p> }
+        <div class="field">
+            <label>Email</label>
+            <InputText @bind-Value="Input.Email" type="email" autocomplete="username" />
+            <ValidationMessage For="() => Input.Email" />
+        </div>
+        <div class="field">
+            <label>Пароль</label>
+            <InputText @bind-Value="Input.Password" type="password" autocomplete="current-password" />
+            <ValidationMessage For="() => Input.Password" />
+        </div>
+        <label class="check"><InputCheckbox @bind-Value="Input.RememberMe" /> Запомнить меня</label>
+        <button class="btn primary" type="submit">Войти</button>
+        <p class="muted small">Нет аккаунта? <a href="/account/register">Зарегистрироваться</a></p>
+    </EditForm>
+</div>
+
+@code {
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Введите email"), EmailAddress(ErrorMessage = "Некорректный email")]
+        public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Введите пароль")]
+        public string Password { get; set; } = "";
+        public bool RememberMe { get; set; }
+    }
+
+    [SupplyParameterFromForm] private InputModel Input { get; set; } = default!;
+
+    protected override void OnInitialized() => Input ??= new();
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private string? error;
+
+    private async Task LoginAsync()
+    {
+        // UserName == Email (так создаём пользователей при регистрации).
+        var result = await SignInManager.PasswordSignInAsync(Input.Email.Trim(), Input.Password, Input.RememberMe, lockoutOnFailure: true);
+        if (result.Succeeded)
+        {
+            var target = ReturnUrl is { } r && r.StartsWith('/') && !r.StartsWith("//") ? r : "/";
+            Nav.NavigateTo(target);
+        }
+        else if (result.IsLockedOut) error = "Слишком много попыток. Попробуйте позже.";
+        else if (result.IsNotAllowed) error = "Email не подтверждён. Перейдите по ссылке из письма.";
+        else error = "Неверный email или пароль.";
+    }
+}
