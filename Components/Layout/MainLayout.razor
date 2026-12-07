@@ -1,12 +1,39 @@
 ﻿@inherits LayoutComponentBase
 
-<NavMenu />
+<div class="wp">
+    <NavMenu />
 
-<main class="container">
-    @Body
-</main>
+    <div class="wp-main">
+        <div class="wp-top">
+            <form class="searchbox" method="get" action="/search">
+                <input name="q" placeholder="Поиск по LetovoWiki" maxlength="100" />
+                <button class="btn small" type="submit">Найти</button>
+            </form>
 
-<footer class="footer">LetovoWiki — внутренняя вики школы · учебный проект</footer>
+            <div class="tools">
+                <AuthorizeView>
+                    <Authorized>
+                        <a href="/dashboard">@context.User.Identity?.Name</a>
+                        <form action="/account/logout" method="post">
+                            <AntiforgeryToken />
+                            <button type="submit" class="btn small">Выйти</button>
+                        </form>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/account/register">Создать учётную запись</a>
+                        <a class="btn small primary" href="/account/login">Войти</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+
+        <main class="wp-content">
+            @Body
+        </main>
+
+        <div class="wp-footer">LetovoWiki — внутренняя вики школы. Учебный проект.</div>
+    </div>
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
     Произошла непредвиденная ошибка.

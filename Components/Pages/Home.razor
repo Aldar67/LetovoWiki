@@ -5,40 +5,45 @@
 
 <PageTitle>LetovoWiki</PageTitle>
 
-<section class="hero">
-    <h1>Знания школы Летово — в одном месте</h1>
-    <p>Статьи, советы и отчёты о школьных мероприятиях. Пишут ученики и учителя.</p>
-    <form class="searchbox" method="get" action="/search">
-        <input name="q" placeholder="Поиск по статьям и мероприятиям…" maxlength="100" />
-        <button class="btn primary" type="submit">Найти</button>
-    </form>
-    <div class="chips">
-        @foreach (var c in categories)
-        {
-            <a class="chip" href="/articles?category=@c.Slug">@c.Name</a>
-        }
-    </div>
-</section>
+<h1>Добро пожаловать в LetovoWiki</h1>
+<p class="lead">
+    <b>LetovoWiki</b> — внутренняя вики школы Летово. Здесь ученики и учителя пишут статьи
+    и рассказывают о прошедших мероприятиях. Статей: <b>@articleCount</b>, мероприятий: <b>@eventCount</b>.
+</p>
+<AuthorizeView>
+    <Authorized><a class="btn primary" href="/articles/new">Создать статью</a></Authorized>
+    <NotAuthorized><a class="btn primary" href="/account/register">Присоединиться</a></NotAuthorized>
+</AuthorizeView>
 
-<div class="section-head"><h2>Свежие статьи</h2><a href="/articles">Все статьи →</a></div>
-<div class="grid">
-    @foreach (var a in articles) { <MaterialCardView Item="a" /> }
+<div class="cols" style="margin-top:1.2rem">
+    <section class="portal">
+        <h2>Свежие статьи</h2>
+        <MaterialList Items="articles" />
+        <a href="/articles">Все статьи →</a>
+    </section>
+    <section class="portal">
+        <h2>Недавние мероприятия</h2>
+        <MaterialList Items="events" />
+        <a href="/events">Все мероприятия →</a>
+    </section>
 </div>
 
-<div class="section-head"><h2>Недавние мероприятия</h2><a href="/events">Все мероприятия →</a></div>
-<div class="grid">
-    @foreach (var e in events) { <MaterialCardView Item="e" /> }
-</div>
+<h2>Категории</h2>
+<p class="inline-links">
+    @foreach (var c in categories) { <a href="/articles?category=@c.Slug">@c.Name</a> }
+</p>
 
 @code {
-    private List<MaterialCard> articles = [];
-    private List<MaterialCard> events = [];
+    private List<MaterialCard> articles = [], events = [];
     private List<CategoryItem> categories = [];
+    private int articleCount, eventCount;
 
     protected override async Task OnInitializedAsync()
     {
         categories = await CategoryService.ListAsync();
-        articles = await Articles.ListAsync(take: 3);
-        events = await Events.ListAsync(take: 3);
+        articleCount = categories.Sum(c => c.ArticleCount);
+        eventCount = categories.Sum(c => c.EventCount);
+        articles = await Articles.ListAsync(take: 5);
+        events = await Events.ListAsync(take: 5);
     }
 }

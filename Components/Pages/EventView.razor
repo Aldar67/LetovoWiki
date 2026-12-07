@@ -1,5 +1,6 @@
 @page "/events/{Slug}"
 @inject EventService Events
+@inject WikiText Wiki
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
@@ -9,34 +10,42 @@
 }
 else if (item is null)
 {
-    <PageTitle>Не найдено</PageTitle>
+    <PageTitle>Не найдено — LetovoWiki</PageTitle>
     <h1>Мероприятие не найдено</h1>
-    <a class="btn" href="/events">К списку мероприятий</a>
+    <p>Такого мероприятия нет. <a href="/events">К списку мероприятий</a>.</p>
 }
 else
 {
     <PageTitle>@item.Title — LetovoWiki</PageTitle>
-    <div class="article-head">
-        <div class="meta">
-            <a class="chip" href="/events?category=@item.Category.Slug">@item.Category.Name</a>
-            @if (!item.IsPublished) { <span class="chip draft">Черновик</span> }
-            <span>@item.EventDate.RuDate()</span>
-            @if (!string.IsNullOrEmpty(item.Location)) { <span>· @item.Location</span> }
-        </div>
-        <h1>@item.Title</h1>
-        <div class="meta">Автор записи: <a href="/authors/@item.AuthorId">@item.Author.DisplayName</a></div>
+
+    <div class="tabs">
+        <span class="tab active">Мероприятие</span>
+        @if (canEdit)
+        {
+            <a class="tab" href="/events/@item.Slug/edit">Править</a>
+            <button class="tab danger" type="button" @onclick="DeleteAsync">Удалить</button>
+        }
     </div>
 
-    <div class="article-body">@item.Description</div>
+    <h1>@item.Title</h1>
+    <div class="subtitle">
+        Материал из LetovoWiki@(item.IsPublished ? "" : " · черновик, виден только автору")
+    </div>
 
+    <aside class="infobox">
+        <h4>@item.Title</h4>
+        <dl>
+            <dt>Дата</dt><dd>@item.EventDate.RuDate()</dd>
+            @if (!string.IsNullOrEmpty(item.Location)) { <dt>Место</dt><dd>@item.Location</dd> }
+            <dt>Категория</dt><dd><a href="/events?category=@item.Category.Slug">@item.Category.Name</a></dd>
+            <dt>Автор</dt><dd><a href="/authors/@item.AuthorId">@item.Author.DisplayName</a></dd>
+        </dl>
+    </aside>
+
+    <div class="wikitext">@body</div>
+
+    <div class="catlinks">Категория: <a href="/events?category=@item.Category.Slug">@item.Category.Name</a></div>
     @if (error is not null) { <p class="alert error">@error</p> }
-    @if (canEdit)
-    {
-        <div class="actions" style="margin-top:2rem">
-            <a class="btn" href="/events/@item.Slug/edit">Редактировать</a>
-            <button class="btn danger" @onclick="DeleteAsync">Удалить</button>
-        </div>
-    }
 }
 
 @code {
@@ -44,6 +53,7 @@ else
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
 
     private SchoolEvent? item;
+    private MarkupString body;
     private bool loaded, canEdit;
     private string? error;
 
@@ -51,7 +61,11 @@ else
     {
         var user = (await AuthState).User;
         item = await Events.GetBySlugAsync(Slug, user);
-        canEdit = item is not null && await Events.CanEditAsync(user, item);
+        if (item is not null)
+        {
+            canEdit = await Events.CanEditAsync(user, item);
+            body = await Wiki.RenderAsync(item.Description);
+        }
         loaded = true;
     }
 

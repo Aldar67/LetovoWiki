@@ -52,6 +52,7 @@ builder.Services.AddScoped<ArticleService>();
 builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ProfileService>();
+builder.Services.AddScoped<WikiText>();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

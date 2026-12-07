@@ -15,14 +15,16 @@ else
 {
     <PageTitle>@profile.DisplayName — LetovoWiki</PageTitle>
     <h1>@profile.DisplayName</h1>
-    <p class="muted">На сайте с @profile.CreatedAt.RuDate() · статей: @profile.ArticleCount · мероприятий: @profile.EventCount</p>
+    <div class="subtitle">
+        Участник с @profile.CreatedAt.RuDate() · статей: @profile.ArticleCount · мероприятий: @profile.EventCount
+    </div>
     @if (!string.IsNullOrEmpty(profile.Bio)) { <p>@profile.Bio</p> }
 
-    <div class="section-head"><h2>Статьи</h2></div>
-    <div class="grid">@foreach (var a in articles) { <MaterialCardView Item="a" /> }</div>
+    <h2>Статьи</h2>
+    <MaterialList Items="articles" EmptyText="Статей пока нет." />
 
-    <div class="section-head"><h2>Мероприятия</h2></div>
-    <div class="grid">@foreach (var e in events) { <MaterialCardView Item="e" /> }</div>
+    <h2>Мероприятия</h2>
+    <MaterialList Items="events" EmptyText="Мероприятий пока нет." />
 }
 
 @code {

@@ -1,28 +1,27 @@
-﻿<header class="topbar">
-    <div class="topbar-inner">
-        <a class="brand" href="/">Letovo<span>Wiki</span></a>
+﻿<aside class="wp-side">
+    <a class="logo" href="/"><b>Letovo</b>Wiki<small>вики школы</small></a>
 
-        <nav class="nav">
-            <NavLink href="/articles">Статьи</NavLink>
-            <NavLink href="/events">Мероприятия</NavLink>
-            <NavLink href="/categories">Категории</NavLink>
-            <NavLink href="/statistics">Статистика</NavLink>
-        </nav>
+    <nav class="portlet">
+        <h3>Навигация</h3>
+        <ul>
+            <li><NavLink href="/" Match="NavLinkMatch.All">Заглавная страница</NavLink></li>
+            <li><NavLink href="/articles">Статьи</NavLink></li>
+            <li><NavLink href="/events">Мероприятия</NavLink></li>
+            <li><NavLink href="/categories">Категории</NavLink></li>
+            <li><NavLink href="/statistics">Статистика</NavLink></li>
+        </ul>
+    </nav>
 
-        <div class="user-box">
-            <AuthorizeView>
-                <Authorized>
-                    <NavLink href="/dashboard">@context.User.Identity?.Name</NavLink>
-                    <form action="/account/logout" method="post">
-                        <AntiforgeryToken />
-                        <button type="submit" class="btn small">Выйти</button>
-                    </form>
-                </Authorized>
-                <NotAuthorized>
-                    <a class="btn small" href="/account/login">Войти</a>
-                    <a class="btn small primary" href="/account/register">Регистрация</a>
-                </NotAuthorized>
-            </AuthorizeView>
-        </div>
-    </div>
-</header>
+    <AuthorizeView>
+        <Authorized>
+            <nav class="portlet">
+                <h3>Участие</h3>
+                <ul>
+                    <li><NavLink href="/articles/new">Создать статью</NavLink></li>
+                    <li><NavLink href="/events/new">Добавить мероприятие</NavLink></li>
+                    <li><NavLink href="/dashboard">Личный кабинет</NavLink></li>
+                </ul>
+            </nav>
+        </Authorized>
+    </AuthorizeView>
+</aside>

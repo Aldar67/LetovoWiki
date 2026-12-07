@@ -1,5 +1,6 @@
 @page "/articles/{Slug}"
 @inject ArticleService Articles
+@inject WikiText Wiki
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
@@ -9,35 +10,37 @@
 }
 else if (article is null)
 {
-    <PageTitle>Не найдено</PageTitle>
+    <PageTitle>Не найдено — LetovoWiki</PageTitle>
     <h1>Статья не найдена</h1>
-    <a class="btn" href="/articles">К списку статей</a>
+    <p>Такой статьи нет. <a href="/articles">К списку статей</a>.</p>
 }
 else
 {
     <PageTitle>@article.Title — LetovoWiki</PageTitle>
-    <div class="article-head">
-        <div class="meta">
-            <a class="chip" href="/articles?category=@article.Category.Slug">@article.Category.Name</a>
-            @if (!article.IsPublished) { <span class="chip draft">Черновик</span> }
-            <span>@article.CreatedAt.RuDate()</span>
-            @if (article.UpdatedAt is not null) { <span>· обновлено @article.UpdatedAt.Value.RuDate()</span> }
-        </div>
-        <h1>@article.Title</h1>
-        <div class="meta">Автор: <a href="/authors/@article.AuthorId">@article.Author.DisplayName</a></div>
+
+    <div class="tabs">
+        <span class="tab active">Статья</span>
+        @if (canEdit)
+        {
+            <a class="tab" href="/articles/@article.Slug/edit">Править</a>
+            <button class="tab danger" type="button" @onclick="DeleteAsync">Удалить</button>
+        }
     </div>
 
-    <p class="muted">@article.Summary</p>
-    <div class="article-body">@article.Content</div>
+    <h1>@article.Title</h1>
+    <div class="subtitle">
+        Материал из LetovoWiki@(article.IsPublished ? "" : " · черновик, виден только автору")
+    </div>
 
+    <p class="lead"><i>@article.Summary</i></p>
+    <div class="wikitext">@body</div>
+
+    <div class="catlinks">Категория: <a href="/articles?category=@article.Category.Slug">@article.Category.Name</a></div>
+    <p class="small muted">
+        Автор: <a href="/authors/@article.AuthorId">@article.Author.DisplayName</a>.
+        Создано @article.CreatedAt.RuDate()@(article.UpdatedAt is null ? "" : $", изменено {article.UpdatedAt.Value.RuDate()}").
+    </p>
     @if (error is not null) { <p class="alert error">@error</p> }
-    @if (canEdit)
-    {
-        <div class="actions" style="margin-top:2rem">
-            <a class="btn" href="/articles/@article.Slug/edit">Редактировать</a>
-            <button class="btn danger" @onclick="DeleteAsync">Удалить</button>
-        </div>
-    }
 }
 
 @code {
@@ -45,6 +48,7 @@ else
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
 
     private Article? article;
+    private MarkupString body;
     private bool loaded, canEdit;
     private string? error;
 
@@ -52,7 +56,11 @@ else
     {
         var user = (await AuthState).User;
         article = await Articles.GetBySlugAsync(Slug, user);
-        canEdit = article is not null && await Articles.CanEditAsync(user, article);
+        if (article is not null)
+        {
+            canEdit = await Articles.CanEditAsync(user, article);
+            body = await Wiki.RenderAsync(article.Content);
+        }
         loaded = true;
     }
 

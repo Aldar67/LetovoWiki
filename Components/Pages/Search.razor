@@ -6,24 +6,23 @@
 <h1>Поиск</h1>
 
 <form class="searchbox" method="get" action="/search">
-    <input name="q" value="@Q" placeholder="Поиск по статьям и мероприятиям…" maxlength="100" />
+    <input name="q" value="@Q" placeholder="Что ищем?" maxlength="100" />
     <button class="btn primary" type="submit">Найти</button>
 </form>
 
 @if (!string.IsNullOrWhiteSpace(Q))
 {
     <h2>Статьи (@articles.Count)</h2>
-    <div class="grid">@foreach (var a in articles) { <MaterialCardView Item="a" /> }</div>
+    <MaterialList Items="articles" EmptyText="Статей не найдено." />
 
-    <div class="section-head"><h2>Мероприятия (@events.Count)</h2></div>
-    <div class="grid">@foreach (var e in events) { <MaterialCardView Item="e" /> }</div>
+    <h2>Мероприятия (@events.Count)</h2>
+    <MaterialList Items="events" EmptyText="Мероприятий не найдено." />
 }
 
 @code {
     [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }
 
-    private List<MaterialCard> articles = [];
-    private List<MaterialCard> events = [];
+    private List<MaterialCard> articles = [], events = [];
 
     protected override async Task OnParametersSetAsync()
     {

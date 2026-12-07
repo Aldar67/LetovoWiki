@@ -1,43 +1,37 @@
-<div class="section-head" style="margin-top:0">
-    <h1>@Title</h1>
-    <AuthorizeView>
-        <a class="btn primary" href="/@Kind/new">@NewLabel</a>
-    </AuthorizeView>
-</div>
+@* Страница-список («Статьи» или «Мероприятия»): заголовок, поиск, категории, список. *@
+<AuthorizeView>
+    <div class="tabs">
+        <span class="tab active">@Title</span>
+        <a class="tab" href="/@Kind/new">@NewLabel</a>
+    </div>
+</AuthorizeView>
+
+<h1>@Title</h1>
 
 <form class="searchbox" method="get" action="/@Kind">
     <input name="q" value="@Query" placeholder="Поиск…" maxlength="100" />
-    @if (!string.IsNullOrEmpty(CategorySlug))
-    {
-        <input type="hidden" name="category" value="@CategorySlug" />
-    }
+    @if (!string.IsNullOrEmpty(CategorySlug)) { <input type="hidden" name="category" value="@CategorySlug" /> }
     <button class="btn" type="submit">Найти</button>
 </form>
 
-<div class="chips">
-    <a class="chip @(string.IsNullOrEmpty(CategorySlug) ? "on" : "")" href="/@Kind">Все</a>
-    @foreach (var c in Categories)
-    {
-        <a class="chip @(c.Slug == CategorySlug ? "on" : "")" href="/@Kind?category=@c.Slug">@c.Name</a>
-    }
-</div>
+<p class="small">
+    Категории:
+    <span class="inline-links">
+        <a href="/@Kind">все</a>
+        @foreach (var c in Categories)
+        {
+            <a href="/@Kind?category=@c.Slug" style="@(c.Slug == CategorySlug ? "font-weight:700" : null)">@c.Name</a>
+        }
+    </span>
+</p>
 
 @if (Items is null)
 {
     <p class="muted">Загрузка…</p>
 }
-else if (Items.Count == 0)
-{
-    <p class="muted">Ничего не найдено.</p>
-}
 else
 {
-    <div class="grid">
-        @foreach (var item in Items)
-        {
-            <MaterialCardView Item="item" />
-        }
-    </div>
+    <MaterialList Items="Items" EmptyText="Ничего не найдено." />
 }
 
 @code {

@@ -17,9 +17,9 @@ else if (!loaded)
 else
 {
     <div class="stats">
-        <div class="card">
+        <div>
             <h2>Статьи по категориям</h2>
-            <table class="data">
+            <table class="wikitable">
                 <tr><th>Категория</th><th class="num">Статей</th></tr>
                 @foreach (var r in byCategory)
                 {
@@ -28,10 +28,10 @@ else
             </table>
         </div>
 
-        <div class="card">
+        <div>
             <h2>Прошедшие мероприятия по месяцам</h2>
             @if (byMonth.Count == 0) { <p class="muted">Нет данных.</p> }
-            <table class="data">
+            <table class="wikitable">
                 <tr><th>Месяц</th><th class="num">Мероприятий</th></tr>
                 @foreach (var r in byMonth)
                 {
@@ -40,10 +40,10 @@ else
             </table>
         </div>
 
-        <div class="card">
+        <div>
             <h2>Топ-5 авторов</h2>
             <p class="muted small">По числу опубликованных статей и мероприятий.</p>
-            <table class="data">
+            <table class="wikitable">
                 <tr><th>Автор</th><th class="num">Материалов</th></tr>
                 @foreach (var r in topAuthors)
                 {

@@ -1,0 +1,33 @@
+@* Простой список материалов, как в Википедии. Actions — необязательные кнопки справа (кабинет). *@
+@if (Items.Count == 0)
+{
+    <p class="muted">@EmptyText</p>
+}
+else
+{
+    <ul class="matlist">
+        @foreach (var m in Items)
+        {
+            <li>
+                <a href="/@m.Kind/@m.Slug">@m.Title</a>
+                @if (!m.IsPublished) { <span class="draft">(черновик)</span> }
+                <span class="muted">— @m.Summary</span>
+                <div class="meta">
+                    @m.Date.RuDate() · <a href="/@m.Kind?category=@m.CategorySlug">@m.CategoryName</a>
+                    · <a href="/authors/@m.AuthorId">@m.AuthorName</a>
+                    @if (!string.IsNullOrEmpty(m.Location)) { <text> · @m.Location</text> }
+                </div>
+                @if (Actions is not null)
+                {
+                    <div class="actions" style="margin-top:.3rem">@Actions(m)</div>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<MaterialCard> Items { get; set; } = [];
+    [Parameter] public string EmptyText { get; set; } = "Пока ничего нет.";
+    [Parameter] public RenderFragment<MaterialCard>? Actions { get; set; }
+}

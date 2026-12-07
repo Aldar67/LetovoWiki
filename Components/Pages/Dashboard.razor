@@ -12,56 +12,44 @@
 
 @if (profile is not null)
 {
-    <div class="card" style="margin-bottom:1.5rem">
-        <h2>Профиль</h2>
-        <EditForm Model="form" OnValidSubmit="SaveProfileAsync" class="form">
-            <DataAnnotationsValidator />
-            <div class="field">
-                <label>Отображаемое имя</label>
-                <InputText @bind-Value="form.DisplayName" />
-                <ValidationMessage For="() => form.DisplayName" />
-            </div>
-            <div class="field">
-                <label>О себе</label>
-                <InputTextArea @bind-Value="form.Bio" style="min-height:90px" />
-                <ValidationMessage For="() => form.Bio" />
-            </div>
-            <div class="actions">
-                <button class="btn primary" type="submit">Сохранить</button>
-                <a class="btn" href="/authors/@profile.Id">Публичный профиль</a>
-            </div>
-            @if (message is not null) { <p class="alert ok">@message</p> }
-        </EditForm>
-    </div>
+    <h2>Профиль</h2>
+    <EditForm Model="form" OnValidSubmit="SaveProfileAsync" class="form">
+        <DataAnnotationsValidator />
+        <div class="field">
+            <label>Отображаемое имя</label>
+            <InputText @bind-Value="form.DisplayName" />
+            <ValidationMessage For="() => form.DisplayName" />
+        </div>
+        <div class="field">
+            <label>О себе</label>
+            <InputTextArea @bind-Value="form.Bio" style="min-height:6rem" />
+            <ValidationMessage For="() => form.Bio" />
+        </div>
+        <div class="actions">
+            <button class="btn primary" type="submit">Сохранить</button>
+            <a class="btn" href="/authors/@profile.Id">Мой публичный профиль</a>
+        </div>
+        @if (message is not null) { <p class="alert ok">@message</p> }
+    </EditForm>
 }
 
-<div class="section-head"><h2>Мои статьи</h2><a class="btn small primary" href="/articles/new">Новая статья</a></div>
-<div class="grid">
-    @foreach (var a in articles)
-    {
-        <MaterialCardView Item="a">
-            <div class="actions">
-                <a class="btn small" href="/articles/@a.Slug/edit">Редактировать</a>
-                <button class="btn small danger" @onclick="() => DeleteAsync(a)">Удалить</button>
-            </div>
-        </MaterialCardView>
-    }
-</div>
-@if (articles.Count == 0) { <p class="muted">Пока нет статей.</p> }
+<h2>Мои статьи</h2>
+<MaterialList Items="articles" EmptyText="Пока нет статей.">
+    <Actions Context="m">
+        <a class="btn small" href="/articles/@m.Slug/edit">Править</a>
+        <button class="btn small danger" type="button" @onclick="() => DeleteAsync(m)">Удалить</button>
+    </Actions>
+</MaterialList>
+<a class="btn" href="/articles/new">Создать статью</a>
 
-<div class="section-head"><h2>Мои мероприятия</h2><a class="btn small primary" href="/events/new">Новое мероприятие</a></div>
-<div class="grid">
-    @foreach (var e in events)
-    {
-        <MaterialCardView Item="e">
-            <div class="actions">
-                <a class="btn small" href="/events/@e.Slug/edit">Редактировать</a>
-                <button class="btn small danger" @onclick="() => DeleteAsync(e)">Удалить</button>
-            </div>
-        </MaterialCardView>
-    }
-</div>
-@if (events.Count == 0) { <p class="muted">Пока нет мероприятий.</p> }
+<h2>Мои мероприятия</h2>
+<MaterialList Items="events" EmptyText="Пока нет мероприятий.">
+    <Actions Context="m">
+        <a class="btn small" href="/events/@m.Slug/edit">Править</a>
+        <button class="btn small danger" type="button" @onclick="() => DeleteAsync(m)">Удалить</button>
+    </Actions>
+</MaterialList>
+<a class="btn" href="/events/new">Добавить мероприятие</a>
 
 @code {
     private class ProfileForm
