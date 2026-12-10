@@ -7,7 +7,7 @@
 Таблиц Identity создаётся несколько, но *своих* всего три: `Categories`, `Articles`, `Events`. Пользователь — это `AspNetUsers` (расширен классом `ApplicationUser`). Отдельные таблицы «Авторы», «Профили», «Домены» не нужны:
 
 - профиль автора = строка `AspNetUsers` + его статьи/мероприятия;
-- роли (Student/Teacher/Admin) уже есть в Identity (`AspNetRoles`, `AspNetUserRoles`);
+- роли (User/Moderator) уже есть в Identity (`AspNetRoles`, `AspNetUserRoles`);
 - разрешённые email-домены хранятся в конфигурации (`Registration:AllowedDomains`), а не в БД — добавить домен учителей = одна строка в `appsettings.json`, код не меняется.
 
 ## ER-диаграмма
@@ -33,7 +33,7 @@ erDiagram
     }
     AspNetRoles {
         text Id PK
-        varchar(256) Name UK "Student, Teacher, Admin"
+        varchar(256) Name UK "User, Moderator"
     }
     AspNetUserRoles {
         text UserId PK, FK

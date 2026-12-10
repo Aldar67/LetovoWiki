@@ -27,10 +27,10 @@ dotnet run
 Письма не отправляются. После регистрации на странице «Проверьте почту» появится ссылка подтверждения (она же пишется в лог). Разрешены только адреса из `Registration:AllowedDomains` (`appsettings.json`) — сейчас `student.letovo.ru`. Чтобы добавить домен учителей:
 
 ```json
-"AllowedDomains": { "student.letovo.ru": "Student", "<домен-учителей>": "Teacher" }
+"AllowedDomains": { "student.letovo.ru": "User", "<домен-учителей>": "User" }
 ```
 
-Роль `Admin` выдаётся вручную: найдите пользователя в `AspNetUsers`, роль в `AspNetRoles`, добавьте строку в `AspNetUserRoles`.
+Роль `Moderator` выдаётся вручную: найдите пользователя в `AspNetUsers`, роль в `AspNetRoles`, добавьте строку в `AspNetUserRoles`.
 
 Реальная отправка писем: задайте `Smtp:Host`, `Smtp:Port`, `Smtp:User`, `Smtp:Password`, `Smtp:From` (через user-secrets). Эта часть не проверялась.
 
@@ -45,7 +45,7 @@ dotnet run
 | `Data/DbSeeder.cs` | Роли, категории, демо-материалы |
 | `Data/Migrations/*` | Миграция `AddMyTables` |
 | `Services/ArticleService.cs`, `EventService.cs` | Чтение, поиск, создание, правка, удаление с проверкой прав |
-| `Services/MaterialAuthorization.cs` | Правило «автор или Admin» |
+| `Services/MaterialAuthorization.cs` | Правило «автор или Moderator» |
 | `Services/RegistrationPolicy.cs` | Домены → роли |
 | `Services/EmailSenders.cs` | Отправка писем (Dev и SMTP) |
 | `Components/App.razor` | Корень; решает, какие страницы статические (`/account/*`), а какие интерактивные |
@@ -70,7 +70,7 @@ dotnet run
 
 **Как проверяется email и почему мало проверить окончание адреса?** Домен проверяется при регистрации, но адрес можно ввести чужой. Поэтому вход возможен только после перехода по ссылке с токеном, отправленной на этот адрес.
 
-**Как запрещено править чужие статьи?** Серверная проверка `MaterialOwnerHandler` внутри `SaveAsync`/`DeleteAsync`: автор или `Admin`. Скрытие кнопок — только удобство.
+**Как запрещено править чужие статьи?** Серверная проверка `MaterialOwnerHandler` внутри `SaveAsync`/`DeleteAsync`: автор или `Moderator`. Скрытие кнопок — только удобство.
 
 **Почему страницы входа статические?** Cookie устанавливается в HTTP-ответе, а интерактивные компоненты общаются по SignalR, где ответа с `Set-Cookie` нет.
 

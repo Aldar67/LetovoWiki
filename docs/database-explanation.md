@@ -21,7 +21,7 @@
 
 ## AspNetRoles и AspNetUserRoles — роли
 
-`AspNetRoles(Id, Name, NormalizedName)` — справочник ролей `Student`, `Teacher`, `Admin` (создаются сидером). `AspNetUserRoles(UserId, RoleId)` — связь **многие-ко-многим** между пользователями и ролями; составной первичный ключ `(UserId, RoleId)` запрещает дубликаты. Роль выдаётся при регистрации по домену email.
+`AspNetRoles(Id, Name, NormalizedName)` — справочник ролей `User`, `Moderator` (создаются сидером). `AspNetUserRoles(UserId, RoleId)` — связь **многие-ко-многим** между пользователями и ролями; составной первичный ключ `(UserId, RoleId)` запрещает дубликаты. Роль выдаётся при регистрации по домену email.
 
 ## Categories — категории
 
@@ -68,7 +68,7 @@
 
 В EF Core сторона Many хранит внешний ключ (`Article.CategoryId`) и навигацию на «один» (`Article.Category`); сторона One хранит коллекцию (`Category.Articles`). Настройка: `HasOne(a => a.Category).WithMany(c => c.Articles).HasForeignKey(a => a.CategoryId).OnDelete(DeleteBehavior.Restrict)`.
 
-**Почему RESTRICT, а не CASCADE.** С CASCADE удаление категории или аккаунта молча уничтожило бы все материалы. Для вики потеря знаний хуже, чем отказ в удалении: база вернёт ошибку, и администратор сначала перенесёт материалы.
+**Почему RESTRICT, а не CASCADE.** С CASCADE удаление категории или аккаунта молча уничтожило бы все материалы. Для вики потеря знаний хуже, чем отказ в удалении: база вернёт ошибку, и модератор сначала перенесёт материалы.
 
 ## Нормализация
 

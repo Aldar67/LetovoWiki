@@ -42,7 +42,7 @@ public class ArticleService(IDbContextFactory<AppDbContext> factory, IAuthorizat
             r.AuthorId, r.AuthorName, DateOnly.FromDateTime(r.CreatedAt), r.IsPublished)).ToList();
     }
 
-    /// <summary>Статья по slug. Черновик возвращается только автору и администратору.</summary>
+    /// <summary>Статья по slug. Черновик возвращается только автору и модератору.</summary>
     public async Task<Article?> GetBySlugAsync(string slug, ClaimsPrincipal user)
     {
         await using var db = await factory.CreateDbContextAsync();

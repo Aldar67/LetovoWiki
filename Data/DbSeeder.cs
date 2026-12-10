@@ -10,7 +10,7 @@ namespace LetovoWiki.Data;
 /// </summary>
 public static class DbSeeder
 {
-    public static readonly string[] Roles = ["Student", "Teacher", "Admin"];
+    public static readonly string[] Roles = ["User", "Moderator"];
     private const string EditorialEmail = "editorial@letovowiki.invalid"; // .invalid — зарезервированный несуществующий домен
 
     public static async Task SeedAsync(IServiceProvider services)
@@ -56,7 +56,7 @@ public static class DbSeeder
         {
             ("kak-pisat-statyu-v-wiki", "Как писать статью в LetovoWiki",
                 "Короткое руководство для новых авторов.",
-                "Выберите категорию, придумайте понятный заголовок и напишите краткое описание — оно показывается в списках.\n\nТекст разбивайте на абзацы. Черновик можно сохранить, сняв галочку «Опубликовать».\n\nРедактировать и удалять материал может только его автор или администратор.",
+                "Выберите категорию, придумайте понятный заголовок и напишите краткое описание — оно показывается в списках.\n\nТекст разбивайте на абзацы. Черновик можно сохранить, сняв галочку «Опубликовать».\n\nРедактировать и удалять материал может только его автор или модератор.",
                 "school-life"),
             ("podgotovka-k-olimpiade", "Подготовка к олимпиаде: план на месяц",
                 "Как распределить время и не выгореть.",

@@ -40,9 +40,9 @@ else
         profile = await Profiles.GetAsync(Id);
         if (profile is not null)
         {
-            // Черновики видны только самому автору и администратору.
+            // Черновики видны только самому автору и модератору.
             var user = (await AuthState).User;
-            var seeDrafts = user.IsInRole("Admin") || user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Id;
+            var seeDrafts = user.IsInRole("Moderator") || user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Id;
             articles = await Articles.ListByAuthorAsync(Id, seeDrafts);
             events = await Events.ListByAuthorAsync(Id, seeDrafts);
         }

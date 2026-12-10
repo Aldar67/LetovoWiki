@@ -161,3 +161,28 @@ VALUES ('20261203065959_AddMyTables', '10.0.0');
 
 COMMIT;
 
+START TRANSACTION;
+UPDATE "AspNetRoles" SET "Name" = 'User', "NormalizedName" = 'USER' WHERE "NormalizedName" = 'STUDENT';
+
+UPDATE "AspNetRoles" SET "Name" = 'Moderator', "NormalizedName" = 'MODERATOR' WHERE "NormalizedName" = 'ADMIN';
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261210114158_RenameRoles', '10.0.0');
+
+COMMIT;
+
+START TRANSACTION;
+INSERT INTO "AspNetUserRoles" ("UserId", "RoleId")
+SELECT ur."UserId", u."Id"
+FROM "AspNetUserRoles" AS ur
+JOIN "AspNetRoles" AS t ON t."Id" = ur."RoleId" AND t."NormalizedName" = 'TEACHER'
+JOIN "AspNetRoles" AS u ON u."NormalizedName" = 'USER'
+ON CONFLICT DO NOTHING;
+
+DELETE FROM "AspNetRoles" WHERE "NormalizedName" = 'TEACHER';
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261210114404_RemoveTeacherRole', '10.0.0');
+
+COMMIT;
+
