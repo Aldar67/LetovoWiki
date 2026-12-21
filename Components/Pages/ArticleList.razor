@@ -5,7 +5,7 @@
 <PageTitle>Статьи — LetovoWiki</PageTitle>
 
 <MaterialBrowser Title="Статьи" Kind="articles" NewLabel="Написать статью"
-                 Items="items" Categories="categories" Query="Q" CategorySlug="CategorySlug" />
+                 Items="items" Categories="categories" Query="@Q" CategorySlug="@CategorySlug" />
 
 @code {
     [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }

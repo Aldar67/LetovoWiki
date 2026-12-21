@@ -5,7 +5,7 @@
 <PageTitle>Мероприятия — LetovoWiki</PageTitle>
 
 <MaterialBrowser Title="Мероприятия" Kind="events" NewLabel="Добавить мероприятие"
-                 Items="items" Categories="categories" Query="Q" CategorySlug="CategorySlug" />
+                 Items="items" Categories="categories" Query="@Q" CategorySlug="@CategorySlug" />
 
 @code {
     [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }
