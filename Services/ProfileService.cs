@@ -13,7 +13,8 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory)
         await using var db = await factory.CreateDbContextAsync();
         return await db.Users.AsNoTracking().Where(u => u.Id == id)
             .Select(u => new AuthorProfile(u.Id, u.DisplayName, u.Bio, u.CreatedAt,
-                u.Articles.Count(a => a.IsPublished), u.Events.Count(e => e.IsPublished)))
+                u.Articles.Count(a => a.Status == PublicationStatus.Published),
+                u.Events.Count(e => e.Status == PublicationStatus.Published)))
             .FirstOrDefaultAsync();
     }
 

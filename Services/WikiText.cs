@@ -59,10 +59,10 @@ public partial class WikiText(IDbContextFactory<AppDbContext> factory)
 
         await using var db = await factory.CreateDbContextAsync();
         var events = await db.Events.AsNoTracking()
-            .Where(e => e.IsPublished && lowerTitles.Contains(e.Title.ToLower()))
+            .Where(e => e.Status == PublicationStatus.Published && lowerTitles.Contains(e.Title.ToLower()))
             .Select(e => new { e.Title, e.Slug }).ToListAsync();
         var articles = await db.Articles.AsNoTracking()
-            .Where(a => a.IsPublished && lowerTitles.Contains(a.Title.ToLower()))
+            .Where(a => a.Status == PublicationStatus.Published && lowerTitles.Contains(a.Title.ToLower()))
             .Select(a => new { a.Title, a.Slug }).ToListAsync();
 
         foreach (var e in events) result[e.Title.ToLowerInvariant()] = ("events", e.Slug);

@@ -53,7 +53,8 @@ erDiagram
         text Content
         integer CategoryId FK "RESTRICT"
         text AuthorId FK "RESTRICT"
-        boolean IsPublished
+        integer Status "0 Draft, 1 Pending, 2 Published, 3 Rejected"
+        varchar(500) ModerationNote "null"
         timestamptz CreatedAt
         timestamptz UpdatedAt "null"
     }
@@ -66,7 +67,8 @@ erDiagram
         date EventDate
         integer CategoryId FK "RESTRICT"
         text AuthorId FK "RESTRICT"
-        boolean IsPublished
+        integer Status "0 Draft, 1 Pending, 2 Published, 3 Rejected"
+        varchar(500) ModerationNote "null"
         timestamptz CreatedAt
         timestamptz UpdatedAt "null"
     }
@@ -91,7 +93,7 @@ erDiagram
 - `Articles.Slug`, `Events.Slug` — уникальные (человекочитаемый URL `/articles/moya-statya`).
 - Индексы по FK: `Articles(CategoryId)`, `Articles(AuthorId)`, `Events(CategoryId)`, `Events(AuthorId)` — для JOIN/GROUP BY статистики и профиля автора.
 - `Events(EventDate)` — для группировки по месяцам и сортировки.
-- Составной индекс `Articles(IsPublished, CreatedAt)` — лента опубликованных.
+- Составной индекс `Articles(Status, CreatedAt)` — лента опубликованных (Status = 2).
 - Обязательные поля `NOT NULL`: заголовок, контент, категория, автор, даты создания.
 
 ## Решения, которые нужно уметь объяснить

@@ -115,7 +115,8 @@ input[type=checkbox]:checked::after { content: ""; width: 4px; height: 8px; bord
 .matlist { list-style: disc; margin: .4rem 0 .6rem 1.4rem; padding: 0; }
 .matlist li { margin: .45rem 0; }
 .matlist .meta { color: var(--muted); font-size: 12.5px; }
-.matlist .draft { color: #b32424; font-size: 12.5px; }
+.matlist .draft, .matlist .rejected { color: #b32424; font-size: 12.5px; }
+.matlist .pending { color: #ac6600; font-size: 12.5px; }
 .inline-links a + a::before { content: " · "; color: var(--muted); }
 .wikitext { white-space: pre-wrap; max-width: 52rem; font-size: 14.5px; line-height: 1.7; }
 

@@ -14,6 +14,7 @@ public class SchoolEventConfiguration : IEntityTypeConfiguration<SchoolEvent>
         builder.Property(e => e.Description).IsRequired();
         builder.Property(e => e.Location).HasMaxLength(200);
         builder.Property(e => e.EventDate).HasColumnType("date");
+        builder.Property(e => e.ModerationNote).HasMaxLength(500);
 
         builder.HasIndex(e => e.Slug).IsUnique();
         builder.HasIndex(e => e.EventDate); // группировка по месяцам и сортировка

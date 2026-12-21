@@ -1,0 +1,128 @@
+@page "/moderation"
+@attribute [Authorize(Roles = "Moderator")]
+@inject ModerationService Queue
+
+<PageTitle>Модерация — LetovoWiki</PageTitle>
+<h1>Модерация</h1>
+
+@if (message is not null) { <p class="alert ok">@message</p> }
+@if (error is not null) { <p class="alert error">@error</p> }
+
+<h2>Статьи на проверке</h2>
+@if (articles.Count == 0)
+{
+    <p class="muted">Нет материалов на проверке.</p>
+}
+else
+{
+    <ul class="matlist">
+        @foreach (var row in articles)
+        {
+            <li>
+                <a href="/@row.Card.Kind/@row.Card.Slug">@row.Card.Title</a>
+                <span class="pending">(на модерации)</span>
+                <span class="muted">— @row.Card.Summary</span>
+                <div class="meta">
+                    @row.Card.Date.RuDate() · <a href="/@row.Card.Kind?category=@row.Card.CategorySlug">@row.Card.CategoryName</a>
+                    · <a href="/authors/@row.Card.AuthorId">@row.Card.AuthorName</a>
+                </div>
+                <div class="actions" style="margin-top:.3rem">
+                    <InputText @bind-Value="row.Note" placeholder="Причина отклонения (обязательно)" maxlength="500" />
+                    <button class="btn primary small" type="button" @onclick='() => ApproveAsync(row)'>Одобрить</button>
+                    <button class="btn danger small" type="button" @onclick='() => RejectAsync(row)'>Отклонить</button>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+<h2>Мероприятия на проверке</h2>
+@if (events.Count == 0)
+{
+    <p class="muted">Нет материалов на проверке.</p>
+}
+else
+{
+    <ul class="matlist">
+        @foreach (var row in events)
+        {
+            <li>
+                <a href="/@row.Card.Kind/@row.Card.Slug">@row.Card.Title</a>
+                <span class="pending">(на модерации)</span>
+                <span class="muted">— @row.Card.Summary</span>
+                <div class="meta">
+                    @row.Card.Date.RuDate() · <a href="/@row.Card.Kind?category=@row.Card.CategorySlug">@row.Card.CategoryName</a>
+                    · <a href="/authors/@row.Card.AuthorId">@row.Card.AuthorName</a>
+                    @if (!string.IsNullOrEmpty(row.Card.Location)) { <text> · @row.Card.Location</text> }
+                </div>
+                <div class="actions" style="margin-top:.3rem">
+                    <InputText @bind-Value="row.Note" placeholder="Причина отклонения (обязательно)" maxlength="500" />
+                    <button class="btn primary small" type="button" @onclick='() => ApproveAsync(row)'>Одобрить</button>
+                    <button class="btn danger small" type="button" @onclick='() => RejectAsync(row)'>Отклонить</button>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    /// <summary>Строка очереди: карточка материала + своё поле причины отклонения.</summary>
+    private class PendingRow
+    {
+        public MaterialCard Card { get; init; } = null!;
+        public string Note { get; set; } = "";
+    }
+
+    private List<PendingRow> articles = [], events = [];
+    private string? message, error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        message = null;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        error = null;
+        var (a, e) = await Queue.ListPendingAsync((await AuthState).User);
+        articles = a.Select(c => new PendingRow { Card = c }).ToList();
+        events = e.Select(c => new PendingRow { Card = c }).ToList();
+    }
+
+
+    private async Task ApproveAsync(PendingRow row)
+    {
+        try
+        {
+            await Queue.ApproveAsync(row.Card.Kind, row.Card.Id, (await AuthState).User);
+            await ReloadAsync();
+            message = "Опубликовано.";
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KeyNotFoundException)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task RejectAsync(PendingRow row)
+    {
+        if (string.IsNullOrWhiteSpace(row.Note))
+        {
+            error = "Укажите причину отклонения.";
+            return;
+        }
+        try
+        {
+            await Queue.RejectAsync(row.Card.Kind, row.Card.Id, row.Note, (await AuthState).User);
+            await ReloadAsync();
+            message = "Отклонено.";
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KeyNotFoundException or ArgumentException)
+        {
+            error = ex.Message;
+        }
+    }
+}

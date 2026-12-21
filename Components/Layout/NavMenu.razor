@@ -22,6 +22,14 @@
                     <li><NavLink href="/dashboard">Личный кабинет</NavLink></li>
                 </ul>
             </nav>
+            <AuthorizeView Roles="Moderator" Context="mod">
+                <nav class="portlet">
+                    <h3>Модерация</h3>
+                    <ul>
+                        <li><NavLink href="/moderation">Очередь проверки</NavLink></li>
+                    </ul>
+                </nav>
+            </AuthorizeView>
         </Authorized>
     </AuthorizeView>
 </aside>

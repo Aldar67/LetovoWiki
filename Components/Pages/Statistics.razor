@@ -76,14 +76,14 @@ else
             // 1. Статьи по категориям. Категории без статей тоже попадают в результат (счёт = 0).
             //    Всё считается в PostgreSQL: в память приходит одна строка на категорию.
             byCategory = await db.Categories
-                .OrderByDescending(c => c.Articles.Count(a => a.IsPublished)).ThenBy(c => c.Name)
-                .Select(c => new CategoryStat(c.Name, c.Articles.Count(a => a.IsPublished)))
+                .OrderByDescending(c => c.Articles.Count(a => a.Status == PublicationStatus.Published)).ThenBy(c => c.Name)
+                .Select(c => new CategoryStat(c.Name, c.Articles.Count(a => a.Status == PublicationStatus.Published)))
                 .ToListAsync();
 
             // 2. Прошедшие мероприятия по месяцам: GROUP BY год/месяц на стороне БД.
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             byMonth = await db.Events
-                .Where(e => e.IsPublished && e.EventDate < today)
+                .Where(e => e.Status == PublicationStatus.Published && e.EventDate < today)
                 .GroupBy(e => new { e.EventDate.Year, e.EventDate.Month })
                 .OrderBy(g => g.Key.Year).ThenBy(g => g.Key.Month)
                 .Select(g => new MonthStat(g.Key.Year, g.Key.Month, g.Count()))
@@ -96,7 +96,8 @@ else
                 {
                     u.Id,
                     u.DisplayName,
-                    Total = u.Articles.Count(a => a.IsPublished) + u.Events.Count(e => e.IsPublished)
+                    Total = u.Articles.Count(a => a.Status == PublicationStatus.Published)
+                            + u.Events.Count(e => e.Status == PublicationStatus.Published)
                 })
                 .Where(x => x.Total > 0)
                 .OrderByDescending(x => x.Total).ThenBy(x => x.DisplayName)

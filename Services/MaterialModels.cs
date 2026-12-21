@@ -9,7 +9,11 @@ public record MaterialCard(
     string Kind, string Slug, string Title, string Summary,
     string CategoryName, string CategorySlug,
     string AuthorId, string AuthorName,
-    DateOnly Date, bool IsPublished, string? Location = null);
+    DateOnly Date, PublicationStatus Status, string? Location = null, int Id = 0)
+{
+    /// <summary>Опубликован ли материал (удобно для списков и представлений).</summary>
+    public bool IsPublished => Status == PublicationStatus.Published;
+}
 
 public record CategoryItem(int Id, string Name, string Slug, string? Description, int ArticleCount, int EventCount);
 
@@ -30,12 +34,15 @@ public class ArticleInput
     [Range(1, int.MaxValue, ErrorMessage = "Выберите категорию")]
     public int CategoryId { get; set; }
 
-    public bool IsPublished { get; set; } = true;
+    public PublicationStatus Status { get; set; } = PublicationStatus.Draft;
+
+    [StringLength(500, ErrorMessage = "Не более 500 символов")]
+    public string? ModerationNote { get; set; }
 
     public static ArticleInput From(Article a) => new()
     {
         Id = a.Id, Title = a.Title, Summary = a.Summary, Content = a.Content,
-        CategoryId = a.CategoryId, IsPublished = a.IsPublished
+        CategoryId = a.CategoryId, Status = a.Status, ModerationNote = a.ModerationNote
     };
 }
 
@@ -57,11 +64,14 @@ public class EventInput
     [Range(1, int.MaxValue, ErrorMessage = "Выберите категорию")]
     public int CategoryId { get; set; }
 
-    public bool IsPublished { get; set; } = true;
+    public PublicationStatus Status { get; set; } = PublicationStatus.Draft;
+
+    [StringLength(500, ErrorMessage = "Не более 500 символов")]
+    public string? ModerationNote { get; set; }
 
     public static EventInput From(SchoolEvent e) => new()
     {
         Id = e.Id, Title = e.Title, Description = e.Description, Location = e.Location,
-        EventDate = e.EventDate, CategoryId = e.CategoryId, IsPublished = e.IsPublished
+        EventDate = e.EventDate, CategoryId = e.CategoryId, Status = e.Status, ModerationNote = e.ModerationNote
     };
 }

@@ -8,6 +8,13 @@ public interface IOwnedMaterial
     string AuthorId { get; }
 }
 
+/// <summary>Материал с жизненным циклом модерации. Нужен для общих серверных правил смены статуса.</summary>
+public interface IModeratable
+{
+    PublicationStatus Status { get; set; }
+    string? ModerationNote { get; set; }
+}
+
 /// <summary>Пользователь. Таблица AspNetUsers = поля Identity + поля ниже.</summary>
 public class ApplicationUser : IdentityUser
 {
@@ -30,14 +37,19 @@ public class Category
     public List<SchoolEvent> Events { get; set; } = [];
 }
 
-public class Article : IOwnedMaterial
+public class Article : IOwnedMaterial, IModeratable
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";
     public string Slug { get; set; } = "";
     public string Summary { get; set; } = "";
     public string Content { get; set; } = "";
-    public bool IsPublished { get; set; } = true;
+    /// <summary>Статус модерации: публикуется только после одобрения модератором.</summary>
+    public PublicationStatus Status { get; set; } = PublicationStatus.Draft;
+
+    /// <summary>Комментарий модератора (заполняется при отклонении).</summary>
+    public string? ModerationNote { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 
@@ -49,7 +61,7 @@ public class Article : IOwnedMaterial
 }
 
 /// <summary>Мероприятие. Назван SchoolEvent, потому что Event — ключевое слово C#; таблица называется Events.</summary>
-public class SchoolEvent : IOwnedMaterial
+public class SchoolEvent : IOwnedMaterial, IModeratable
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";
@@ -57,7 +69,13 @@ public class SchoolEvent : IOwnedMaterial
     public string Description { get; set; } = "";
     public string? Location { get; set; }
     public DateOnly EventDate { get; set; }
-    public bool IsPublished { get; set; } = true;
+
+    /// <summary>Статус модерации: публикуется только после одобрения модератором.</summary>
+    public PublicationStatus Status { get; set; } = PublicationStatus.Draft;
+
+    /// <summary>Комментарий модератора (заполняется при отклонении).</summary>
+    public string? ModerationNote { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 

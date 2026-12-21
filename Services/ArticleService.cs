@@ -10,7 +10,7 @@ public class ArticleService(IDbContextFactory<AppDbContext> factory, IAuthorizat
     public async Task<List<MaterialCard>> ListAsync(string? search = null, string? categorySlug = null, int take = 50)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var query = db.Articles.AsNoTracking().Where(a => a.IsPublished);
+        var query = db.Articles.AsNoTracking().Where(a => a.Status == PublicationStatus.Published);
 
         if (!string.IsNullOrWhiteSpace(categorySlug))
             query = query.Where(a => a.Category.Slug == categorySlug);
@@ -26,7 +26,8 @@ public class ArticleService(IDbContextFactory<AppDbContext> factory, IAuthorizat
     public async Task<List<MaterialCard>> ListByAuthorAsync(string authorId, bool includeDrafts)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var query = db.Articles.AsNoTracking().Where(a => a.AuthorId == authorId && (includeDrafts || a.IsPublished));
+        var query = db.Articles.AsNoTracking()
+            .Where(a => a.AuthorId == authorId && (includeDrafts || a.Status == PublicationStatus.Published));
         return await ToCardsAsync(query.OrderByDescending(a => a.CreatedAt));
     }
 
@@ -35,11 +36,11 @@ public class ArticleService(IDbContextFactory<AppDbContext> factory, IAuthorizat
         var rows = await query.Select(a => new
         {
             a.Slug, a.Title, a.Summary, CategoryName = a.Category.Name, CategorySlug = a.Category.Slug,
-            a.AuthorId, AuthorName = a.Author.DisplayName, a.CreatedAt, a.IsPublished
+            a.Id, a.AuthorId, AuthorName = a.Author.DisplayName, a.CreatedAt, a.Status
         }).ToListAsync();
 
         return rows.Select(r => new MaterialCard("articles", r.Slug, r.Title, r.Summary, r.CategoryName, r.CategorySlug,
-            r.AuthorId, r.AuthorName, DateOnly.FromDateTime(r.CreatedAt), r.IsPublished)).ToList();
+            r.AuthorId, r.AuthorName, DateOnly.FromDateTime(r.CreatedAt), r.Status, Id: r.Id)).ToList();
     }
 
     /// <summary>Статья по slug. Черновик возвращается только автору и модератору.</summary>
@@ -49,14 +50,18 @@ public class ArticleService(IDbContextFactory<AppDbContext> factory, IAuthorizat
         var article = await db.Articles.AsNoTracking()
             .Include(a => a.Category).Include(a => a.Author)
             .FirstOrDefaultAsync(a => a.Slug == slug);
-        if (article is { IsPublished: false } && !await CanEditAsync(user, article)) return null;
+        if (article is { Status: not PublicationStatus.Published } && !await CanEditAsync(user, article)) return null;
         return article;
     }
 
     public async Task<bool> CanEditAsync(ClaimsPrincipal user, Article article) =>
         (await auth.AuthorizeAsync(user, article, MaterialOperations.Edit)).Succeeded;
 
-    /// <summary>Создаёт статью (Id == null) или обновляет существующую. Возвращает slug.</summary>
+    /// <summary>
+    /// Создаёт статью (Id == null) или обновляет существующую. Возвращает slug.
+    /// Правила смены статуса (см. ТЗ): автор не может сам опубликовать или отклонить,
+    /// уже опубликованное при правке остаётся опубликованным, ModerationNote от автора игнорируется.
+    /// </summary>
     public async Task<string> SaveAsync(ArticleInput input, ClaimsPrincipal user)
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -86,7 +91,7 @@ public class ArticleService(IDbContextFactory<AppDbContext> factory, IAuthorizat
         article.Summary = input.Summary.Trim();
         article.Content = input.Content.Trim();
         article.CategoryId = input.CategoryId;
-        article.IsPublished = input.IsPublished;
+        PublicationRules.Apply(article, input.Id is null, input.Status, input.ModerationNote, user.IsInRole("Moderator"));
 
         await db.SaveChangesAsync();
         return article.Slug;

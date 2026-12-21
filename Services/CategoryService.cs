@@ -11,7 +11,8 @@ public class CategoryService(IDbContextFactory<AppDbContext> factory)
         await using var db = await factory.CreateDbContextAsync();
         return await db.Categories.AsNoTracking().OrderBy(c => c.Name)
             .Select(c => new CategoryItem(c.Id, c.Name, c.Slug, c.Description,
-                c.Articles.Count(a => a.IsPublished), c.Events.Count(e => e.IsPublished)))
+                c.Articles.Count(a => a.Status == PublicationStatus.Published),
+                c.Events.Count(e => e.Status == PublicationStatus.Published)))
             .ToListAsync();
     }
 }

@@ -29,8 +29,18 @@ else
 
     <h1>@item.Title</h1>
     <div class="subtitle">
-        Материал из LetovoWiki@(item.IsPublished ? "" : " · черновик, виден только автору")
+        Материал из LetovoWiki@(item.Status switch
+        {
+            PublicationStatus.Draft => " · черновик, виден только автору и модераторам",
+            PublicationStatus.Pending => " · на модерации, виден только автору и модераторам",
+            PublicationStatus.Rejected => " · отклонён модератором",
+            _ => ""
+        })
     </div>
+    @if (item.Status == PublicationStatus.Rejected && canEdit && !string.IsNullOrWhiteSpace(item.ModerationNote))
+    {
+        <p class="alert error">Причина: @item.ModerationNote</p>
+    }
 
     <aside class="infobox">
         <h4>@item.Title</h4>

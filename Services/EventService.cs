@@ -10,7 +10,7 @@ public class EventService(IDbContextFactory<AppDbContext> factory, IAuthorizatio
     public async Task<List<MaterialCard>> ListAsync(string? search = null, string? categorySlug = null, int take = 50)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var query = db.Events.AsNoTracking().Where(e => e.IsPublished);
+        var query = db.Events.AsNoTracking().Where(e => e.Status == PublicationStatus.Published);
 
         if (!string.IsNullOrWhiteSpace(categorySlug))
             query = query.Where(e => e.Category.Slug == categorySlug);
@@ -25,7 +25,8 @@ public class EventService(IDbContextFactory<AppDbContext> factory, IAuthorizatio
     public async Task<List<MaterialCard>> ListByAuthorAsync(string authorId, bool includeDrafts)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var query = db.Events.AsNoTracking().Where(e => e.AuthorId == authorId && (includeDrafts || e.IsPublished));
+        var query = db.Events.AsNoTracking()
+            .Where(e => e.AuthorId == authorId && (includeDrafts || e.Status == PublicationStatus.Published));
         return await ToCardsAsync(query.OrderByDescending(e => e.EventDate));
     }
 
@@ -34,12 +35,12 @@ public class EventService(IDbContextFactory<AppDbContext> factory, IAuthorizatio
         var rows = await query.Select(e => new
         {
             e.Slug, e.Title, e.Description, CategoryName = e.Category.Name, CategorySlug = e.Category.Slug,
-            e.AuthorId, AuthorName = e.Author.DisplayName, e.EventDate, e.IsPublished, e.Location
+            e.Id, e.AuthorId, AuthorName = e.Author.DisplayName, e.EventDate, e.Status, e.Location
         }).ToListAsync();
 
         return rows.Select(r => new MaterialCard("events", r.Slug, r.Title,
             r.Description.Length > 200 ? r.Description[..200] + "…" : r.Description,
-            r.CategoryName, r.CategorySlug, r.AuthorId, r.AuthorName, r.EventDate, r.IsPublished, r.Location)).ToList();
+            r.CategoryName, r.CategorySlug, r.AuthorId, r.AuthorName, r.EventDate, r.Status, r.Location, r.Id)).ToList();
     }
 
     public async Task<SchoolEvent?> GetBySlugAsync(string slug, ClaimsPrincipal user)
@@ -48,7 +49,7 @@ public class EventService(IDbContextFactory<AppDbContext> factory, IAuthorizatio
         var item = await db.Events.AsNoTracking()
             .Include(e => e.Category).Include(e => e.Author)
             .FirstOrDefaultAsync(e => e.Slug == slug);
-        if (item is { IsPublished: false } && !await CanEditAsync(user, item)) return null;
+        if (item is { Status: not PublicationStatus.Published } && !await CanEditAsync(user, item)) return null;
         return item;
     }
 
@@ -85,7 +86,7 @@ public class EventService(IDbContextFactory<AppDbContext> factory, IAuthorizatio
         item.Location = string.IsNullOrWhiteSpace(input.Location) ? null : input.Location.Trim();
         item.EventDate = input.EventDate;
         item.CategoryId = input.CategoryId;
-        item.IsPublished = input.IsPublished;
+        PublicationRules.Apply(item, input.Id is null, input.Status, input.ModerationNote, user.IsInRole("Moderator"));
 
         await db.SaveChangesAsync();
         return item.Slug;

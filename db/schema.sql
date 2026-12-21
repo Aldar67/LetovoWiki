@@ -186,3 +186,28 @@ VALUES ('20261210114404_RemoveTeacherRole', '10.0.0');
 
 COMMIT;
 
+START TRANSACTION;
+DROP INDEX "IX_Articles_IsPublished_CreatedAt";
+
+ALTER TABLE "Events" ADD "ModerationNote" character varying(500);
+
+ALTER TABLE "Events" ADD "Status" integer NOT NULL DEFAULT 0;
+
+ALTER TABLE "Articles" ADD "ModerationNote" character varying(500);
+
+ALTER TABLE "Articles" ADD "Status" integer NOT NULL DEFAULT 0;
+
+UPDATE "Articles" SET "Status" = 2 WHERE "IsPublished";
+UPDATE "Events" SET "Status" = 2 WHERE "IsPublished";
+
+ALTER TABLE "Events" DROP COLUMN "IsPublished";
+
+ALTER TABLE "Articles" DROP COLUMN "IsPublished";
+
+CREATE INDEX "IX_Articles_Status_CreatedAt" ON "Articles" ("Status", "CreatedAt");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261221084839_AddModeration', '10.0.0');
+
+COMMIT;
+

@@ -8,7 +8,7 @@ SELECT c."Name"      AS category,
        COUNT(a."Id") AS articles
 FROM "Categories" AS c
 LEFT JOIN "Articles" AS a
-       ON a."CategoryId" = c."Id" AND a."IsPublished"
+       ON a."CategoryId" = c."Id" AND (a."Status" = 2)
 GROUP BY c."Id", c."Name"
 ORDER BY articles DESC, c."Name";
 
@@ -18,7 +18,7 @@ SELECT date_part('year',  e."EventDate")::int AS year,
        date_part('month', e."EventDate")::int AS month,
        COUNT(*)                               AS events
 FROM "Events" AS e
-WHERE e."IsPublished" AND e."EventDate" < CURRENT_DATE
+WHERE e."Status" = 2 AND e."EventDate" < CURRENT_DATE
 GROUP BY 1, 2
 ORDER BY 1, 2;
 
@@ -28,9 +28,9 @@ SELECT u."Id",
        u."DisplayName"                    AS author,
        COALESCE(a.cnt, 0) + COALESCE(e.cnt, 0) AS total
 FROM "AspNetUsers" AS u
-LEFT JOIN (SELECT "AuthorId", COUNT(*) AS cnt FROM "Articles" WHERE "IsPublished" GROUP BY "AuthorId") AS a
+LEFT JOIN (SELECT "AuthorId", COUNT(*) AS cnt FROM "Articles" WHERE "Status" = 2 GROUP BY "AuthorId") AS a
        ON a."AuthorId" = u."Id"
-LEFT JOIN (SELECT "AuthorId", COUNT(*) AS cnt FROM "Events"   WHERE "IsPublished" GROUP BY "AuthorId") AS e
+LEFT JOIN (SELECT "AuthorId", COUNT(*) AS cnt FROM "Events"   WHERE "Status" = 2 GROUP BY "AuthorId") AS e
        ON e."AuthorId" = u."Id"
 WHERE COALESCE(a.cnt, 0) + COALESCE(e.cnt, 0) > 0
 ORDER BY total DESC, author

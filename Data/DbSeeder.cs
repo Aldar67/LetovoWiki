@@ -56,7 +56,7 @@ public static class DbSeeder
         {
             ("kak-pisat-statyu-v-wiki", "Как писать статью в LetovoWiki",
                 "Короткое руководство для новых авторов.",
-                "Выберите категорию, придумайте понятный заголовок и напишите краткое описание — оно показывается в списках.\n\nТекст разбивайте на абзацы. Черновик можно сохранить, сняв галочку «Опубликовать».\n\nРедактировать и удалять материал может только его автор или модератор.",
+                "Выберите категорию, придумайте понятный заголовок и напишите краткое описание — оно показывается в списках.\n\nТекст разбивайте на абзацы. Черновик можно сохранить, а затем отправить статью на модерацию.\n\nРедактировать и удалять материал может только его автор или модератор.",
                 "school-life"),
             ("podgotovka-k-olimpiade", "Подготовка к олимпиаде: план на месяц",
                 "Как распределить время и не выгореть.",
@@ -80,7 +80,7 @@ public static class DbSeeder
                 db.Articles.Add(new Article
                 {
                     Slug = a.Slug, Title = a.Title, Summary = a.Summary, Content = a.Content,
-                    CategoryId = cat[a.Category], AuthorId = editor.Id, IsPublished = true
+                    CategoryId = cat[a.Category], AuthorId = editor.Id, Status = PublicationStatus.Published
                 });
 
         var events = new (string Slug, string Title, string Description, string? Location, DateOnly Date, string Category)[]
@@ -101,7 +101,7 @@ public static class DbSeeder
                 db.Events.Add(new SchoolEvent
                 {
                     Slug = e.Slug, Title = e.Title, Description = e.Description, Location = e.Location,
-                    EventDate = e.Date, CategoryId = cat[e.Category], AuthorId = editor.Id, IsPublished = true
+                    EventDate = e.Date, CategoryId = cat[e.Category], AuthorId = editor.Id, Status = PublicationStatus.Published
                 });
 
         await db.SaveChangesAsync();

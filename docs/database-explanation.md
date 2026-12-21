@@ -43,13 +43,14 @@
 | `Slug` | varchar(220) | NOT NULL, UNIQUE | Адрес `/articles/{slug}`; уникален, чтобы URL однозначно указывал на статью |
 | `Summary` | varchar(500) | NOT NULL | Краткое описание для карточек |
 | `Content` | text | NOT NULL | Текст без ограничения длины (валидация на 50 000 — в форме) |
-| `IsPublished` | boolean | NOT NULL | Опубликована или черновик |
+| `Status` | integer | NOT NULL, default 0 | Статус модерации: 0 Draft, 1 Pending, 2 Published, 3 Rejected |
+| `ModerationNote` | varchar(500) | null | Комментарий модератора (заполняется при отклонении) |
 | `CreatedAt` | timestamptz | NOT NULL | UTC |
 | `UpdatedAt` | timestamptz | null | Заполняется при правке |
 | `CategoryId` | integer | FK → Categories(Id), RESTRICT, NOT NULL | |
 | `AuthorId` | text | FK → AspNetUsers(Id), RESTRICT, NOT NULL | |
 
-Индексы: уникальный по `Slug`; `(IsPublished, CreatedAt)` — лента; по `CategoryId` и `AuthorId` — их EF создаёт автоматически для внешних ключей (ускоряют JOIN и `GROUP BY`).
+Индексы: уникальный по `Slug`; `(Status, CreatedAt)` — лента опубликованных; по `CategoryId` и `AuthorId` — их EF создаёт автоматически для внешних ключей (ускоряют JOIN и `GROUP BY`).
 
 ## Events — мероприятия
 

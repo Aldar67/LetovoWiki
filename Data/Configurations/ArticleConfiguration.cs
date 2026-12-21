@@ -15,7 +15,9 @@ public class ArticleConfiguration : IEntityTypeConfiguration<Article>
         builder.Property(a => a.Content).IsRequired(); // text без ограничения длины
 
         builder.HasIndex(a => a.Slug).IsUnique();
-        builder.HasIndex(a => new { a.IsPublished, a.CreatedAt }); // лента опубликованных
+        builder.Property(a => a.ModerationNote).HasMaxLength(500);
+
+        builder.HasIndex(a => new { a.Status, a.CreatedAt }); // лента опубликованных
 
         // Индексы по CategoryId и AuthorId EF создаёт сам для внешних ключей.
         builder.HasOne(a => a.Category).WithMany(c => c.Articles)

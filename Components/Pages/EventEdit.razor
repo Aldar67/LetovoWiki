@@ -19,7 +19,7 @@ else if (forbidden)
 else
 {
     <h1>@(Slug is null ? "Новое мероприятие" : "Редактирование мероприятия")</h1>
-    <EditForm Model="input" OnValidSubmit="SaveAsync" class="form">
+    <EditForm @ref="form" Model="input" class="form">
         <DataAnnotationsValidator />
         <div class="field">
             <label>Название</label>
@@ -49,12 +49,60 @@ else
             <ValidationMessage For="() => input.Description" />
             <span class="hint">Ссылка на статью или другое мероприятие: <code>[[Название]]</code> или <code>[[Название|текст]]</code>.</span>
         </div>
-        <label class="check"><InputCheckbox @bind-Value="input.IsPublished" /> Опубликовать (иначе — черновик)</label>
+
+        @if (isModerator)
+        {
+            <div class="field">
+                <label>Статус модерации</label>
+                <InputSelect @bind-Value="input.Status">
+                    <option value="@nameof(PublicationStatus.Draft)">Черновик</option>
+                    <option value="@nameof(PublicationStatus.Pending)">На модерации</option>
+                    <option value="@nameof(PublicationStatus.Published)">Опубликовано</option>
+                    <option value="@nameof(PublicationStatus.Rejected)">Отклонено</option>
+                </InputSelect>
+            </div>
+            @if (input.Status == PublicationStatus.Rejected)
+            {
+                <div class="field">
+                    <label>Причина отклонения</label>
+                    <InputText @bind-Value="input.ModerationNote" />
+                    <ValidationMessage For="() => input.ModerationNote" />
+                </div>
+            }
+            <div class="actions">
+                <button class="btn primary" type="button" disabled="@saving" @onclick='() => SaveAsAsync(input.Status)'>Сохранить</button>
+                <a class="btn" href="@(Slug is null ? "/events" : $"/events/{Slug}")">Отмена</a>
+            </div>
+        }
+        else
+        {
+            @if (currentStatus == PublicationStatus.Rejected && !string.IsNullOrWhiteSpace(input.ModerationNote))
+            {
+                <p class="alert error">Отклонено модератором: @input.ModerationNote</p>
+            }
+            @if (currentStatus == PublicationStatus.Published)
+            {
+                <p class="hint">Опубликовано — правки сохраняются сразу.</p>
+            }
+            @if (currentStatus == PublicationStatus.Pending)
+            {
+                <p class="hint">На модерации: мероприятие появится в списках после одобрения.</p>
+            }
+            <div class="actions">
+                @if (currentStatus == PublicationStatus.Published)
+                {
+                    <button class="btn primary" type="button" disabled="@saving" @onclick='() => SaveAsAsync(PublicationStatus.Published)'>Сохранить</button>
+                    <button class="btn" type="button" disabled="@saving" @onclick='() => SaveAsAsync(PublicationStatus.Draft)'>Снять с публикации</button>
+                }
+                else
+                {
+                    <button class="btn primary" type="button" disabled="@saving" @onclick='() => SaveAsAsync(PublicationStatus.Draft)'>Сохранить черновик</button>
+                    <button class="btn primary" type="button" disabled="@saving" @onclick='() => SaveAsAsync(PublicationStatus.Pending)'>Отправить на модерацию</button>
+                }
+                <a class="btn" href="@(Slug is null ? "/events" : $"/events/{Slug}")">Отмена</a>
+            </div>
+        }
         @if (error is not null) { <p class="alert error">@error</p> }
-        <div class="actions">
-            <button class="btn primary" type="submit" disabled="@saving">Сохранить</button>
-            <a class="btn" href="@(Slug is null ? "/events" : $"/events/{Slug}")">Отмена</a>
-        </div>
     </EditForm>
 }
 
@@ -64,7 +112,9 @@ else
 
     private EventInput input = new();
     private List<CategoryItem> categories = [];
-    private bool loaded, forbidden, saving;
+    private EditForm form = default!;
+    private bool loaded, forbidden, saving, isModerator;
+    private PublicationStatus currentStatus = PublicationStatus.Draft; // статус до правки
     private string? error;
 
     [SupplyParameterFromQuery(Name = "title")] private string? TitleHint { get; set; }
@@ -72,19 +122,31 @@ else
     protected override async Task OnInitializedAsync()
     {
         categories = await CategoryService.ListAsync();
+        var user = (await AuthState).User;
+        isModerator = user.IsInRole("Moderator");
         if (Slug is not null)
         {
-            var user = (await AuthState).User;
             var item = await Events.GetBySlugAsync(Slug, user);
             if (item is null || !await Events.CanEditAsync(user, item)) forbidden = true;
-            else input = EventInput.From(item);
+            else
+            {
+                input = EventInput.From(item);
+                currentStatus = item.Status;
+            }
         }
         if (Slug is null && TitleHint is not null) input.Title = TitleHint;
         loaded = true;
     }
 
-    private async Task SaveAsync()
+    /// <summary>Статус выбирается кнопкой до сохранения; форма проверяется вручную (submit-кнопок несколько).</summary>
+    private async Task SaveAsAsync(PublicationStatus status)
     {
+        input.Status = status;
+        if (form.EditContext is null || !form.EditContext.Validate())
+        {
+            error = "Исправьте ошибки в форме.";
+            return;
+        }
         saving = true;
         try
         {

@@ -10,7 +10,12 @@ else
         {
             <li>
                 <a href="/@m.Kind/@m.Slug">@m.Title</a>
-                @if (!m.IsPublished) { <span class="draft">(черновик)</span> }
+                @if (m.Status != PublicationStatus.Published)
+                {
+                    var badgeClass = m.Status switch { PublicationStatus.Pending => "pending", PublicationStatus.Rejected => "rejected", _ => "draft" };
+                    var badgeText = m.Status switch { PublicationStatus.Pending => "на модерации", PublicationStatus.Rejected => "отклонено", _ => "черновик" };
+                    <span class="@badgeClass">(@badgeText)</span>
+                }
                 <span class="muted">— @m.Summary</span>
                 <div class="meta">
                     @m.Date.RuDate() · <a href="/@m.Kind?category=@m.CategorySlug">@m.CategoryName</a>
