@@ -21,13 +21,18 @@ builder.Services.AddDbContextFactory<AppDbContext>(o => o.UseNpgsql(connectionSt
 // --- Identity ----------------------------------------------------------------------------
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
     {
-        o.SignIn.RequireConfirmedEmail = true;       // без подтверждения почты войти нельзя
+        o.SignIn.RequireConfirmedEmail = false;      // SMTP ещё не настроен: вход без подтверждения почты
         o.User.RequireUniqueEmail = true;
+        o.Password.RequireDigit = true;
+        o.Password.RequireUppercase = true;
+        o.Password.RequireLowercase = true;
+        o.Password.RequireNonAlphanumeric = false;
         o.Password.RequiredLength = 8;
         o.Lockout.MaxFailedAccessAttempts = 5;
     })
     .AddEntityFrameworkStores<AppDbContext>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddErrorDescriber<RuIdentityErrorDescriber>();
 
 builder.Services.ConfigureApplicationCookie(o =>
 {

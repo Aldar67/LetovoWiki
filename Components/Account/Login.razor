@@ -9,6 +9,7 @@
     <h1>Вход</h1>
     <EditForm Model="Input" method="post" OnValidSubmit="LoginAsync" FormName="login" class="form">
         <DataAnnotationsValidator />
+        @if (Registered is not null) { <p class="alert ok">Аккаунт создан. Войдите.</p> }
         @if (error is not null) { <p class="alert error">@error</p> }
         <div class="field">
             <label>Email</label>
@@ -40,6 +41,8 @@
 
     protected override void OnInitialized() => Input ??= new();
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    // «1» в URL не парсится как bool — поэтому строка; непустое значение = аккаунт создан.
+    [SupplyParameterFromQuery] private string? Registered { get; set; }
 
     private string? error;
 
@@ -50,10 +53,10 @@
         if (result.Succeeded)
         {
             var target = ReturnUrl is { } r && r.StartsWith('/') && !r.StartsWith("//") ? r : "/";
-            Nav.NavigateTo(target);
+            Nav.NavigateTo(target, forceLoad: true);
         }
         else if (result.IsLockedOut) error = "Слишком много попыток. Попробуйте позже.";
-        else if (result.IsNotAllowed) error = "Email не подтверждён. Перейдите по ссылке из письма.";
+        else if (result.IsNotAllowed) error = "Вход для этого аккаунта пока запрещён. Попробуйте позже.";
         else error = "Неверный email или пароль.";
     }
 }

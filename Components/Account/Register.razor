@@ -1,12 +1,8 @@
 @page "/account/register"
 @using System.ComponentModel.DataAnnotations
-@using System.Text
-@using Microsoft.AspNetCore.WebUtilities
 @inject UserManager<ApplicationUser> UserManager
-@inject IEmailSender<ApplicationUser> EmailSender
 @inject RegistrationPolicy Policy
 @inject NavigationManager Nav
-@inject ILogger<Register> Logger
 
 <PageTitle>Регистрация — LetovoWiki</PageTitle>
 
@@ -72,7 +68,7 @@
             return;
         }
 
-        var user = new ApplicationUser { UserName = email, Email = email, DisplayName = Input.DisplayName.Trim() };
+        var user = new ApplicationUser { UserName = email, Email = email, DisplayName = Input.DisplayName.Trim(), EmailConfirmed = true };
         var result = await UserManager.CreateAsync(user, Input.Password);
         if (!result.Succeeded)
         {
@@ -80,13 +76,8 @@
             return;
         }
         await UserManager.AddToRoleAsync(user, role);
-        Logger.LogInformation("Создан пользователь {UserId} с ролью {Role}", user.Id, role);
 
-        var token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(await UserManager.GenerateEmailConfirmationTokenAsync(user)));
-        var link = Nav.GetUriWithQueryParameters(Nav.ToAbsoluteUri("account/confirm-email").AbsoluteUri,
-            new Dictionary<string, object?> { ["userId"] = user.Id, ["code"] = token });
-        await EmailSender.SendConfirmationLinkAsync(user, email, System.Text.Encodings.Web.HtmlEncoder.Default.Encode(link));
-
-        Nav.NavigateTo($"/account/register-confirmation?email={Uri.EscapeDataString(email)}");
+        // SMTP пока не настроен — сразу отправляем на вход.
+        Nav.NavigateTo("/account/login?registered=1", forceLoad: true);
     }
 }
