@@ -1,4 +1,5 @@
 @page "/account/confirm-email"
+@attribute [Microsoft.AspNetCore.Components.ExcludeFromInteractiveRouting] // только статический SSR: иначе вход из интерактивного circuit падает
 @using System.Text
 @using Microsoft.AspNetCore.WebUtilities
 @inject UserManager<ApplicationUser> UserManager
