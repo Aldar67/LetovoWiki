@@ -1,0 +1,9 @@
+bin/
+obj/
+.git/
+.gitignore
+.openclaw/
+Dockerfile
+docker-compose.yml
+.dockerignore
+docs/

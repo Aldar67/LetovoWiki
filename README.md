@@ -51,6 +51,21 @@ dotnet run
 dotnet ef database update
 ```
 
+## Запуск в Docker
+
+Нужен только Docker с Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Сайт откроется на http://localhost:8080. Compose поднимает PostgreSQL 17 и приложение;
+данные БД хранятся в volume `pgdata`. Пароль задаётся переменной `DB_PASSWORD`
+(по умолчанию `letovowiki`). В контейнере включён режим Development, поэтому миграции
+и демо-данные применяются при старте автоматически.
+
+Остановить: `docker compose down`; остановить и удалить данные: `docker compose down -v`.
+
 ## Настройка
 
 `appsettings.json`:
